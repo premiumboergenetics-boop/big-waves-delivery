@@ -1,4 +1,115 @@
-        // Add inside the "en" block:
+const translations = {
+    en: {
+        nav_book: "Book Delivery",
+        nav_track: "Track Delivery",
+        nav_about: "About Us",
+        nav_contact: "Contact",
+        nav_driver: "Driver Portal",
+        nav_admin: "Admin",
+        nav_login: "Log In",
+        nav_logout: "Logout",
+        
+        welcome_back: "Welcome Back",
+        welcome_sub: "Login or create an account to start sending packages.",
+        email_label: "Email Address",
+        password_label: "Password",
+        forgot_pass: "Forgot Password?",
+        terms_agree: "I agree to the Terms & Conditions.",
+        btn_signup: "Sign Up",
+        btn_login: "Log In",
+        
+        book_title: "Book a Delivery",
+        pickup_label: "Pickup Location",
+        dropoff_label: "Drop-off Location",
+        landmark_label: "Landmark (Optional)",
+        receiver_label: "Receiver Phone",
+        base_fare: "Base Fare",
+        dist_time: "Delivery Distance & Time",
+        driver_to_pickup: "Driver to Pickup",
+        nearest_driver: "Nearest Driver",
+        fuel: "Fuel Surcharge",
+        total_price: "Total Price",
+        
+        live_tracking: "Live Tracking",
+        driver_info: "Your Driver",
+        btn_call: "Call",
+        searching_driver: "Searching for a driver...",
+        please_wait: "Please wait, we are finding the closest rider.",
+        btn_cancel_deliv: "Cancel Delivery",
+        btn_book_another: "Book Another Delivery",
+        
+        track_title: "Track Your Delivery",
+        track_sub: "Enter the tracking code provided when you booked.",
+        btn_find: "Find Delivery",
+        track_error: "Delivery not found. Check the code.",
+        
+        status_pending: "Pending",
+        status_accepted: "In Transit",
+        status_delivered: "Delivered",
+
+        about_title: "Redefining Delivery in Cameroon",
+        about_sub: "We are Big Waves. We connect businesses and individuals with reliable, fast, and transparent motorcycle delivery services.",
+        about_mission_title: "Our Mission",
+        about_mission_p1: "To empower local businesses and individuals by providing a seamless, affordable, and trackable delivery network. We believe that getting a package across town should be as easy as sending a text message.",
+        about_mission_p2: "With our upfront pricing and cash-on-delivery model, we eliminate the friction of online payments, ensuring trust between the sender, the driver, and the receiver.",
+        about_video_title: "See Us In Action",
+        about_video_sub: "Short 15-second clips from our riders across Cameroon.",
+
+        contact_title: "Get in Touch",
+        contact_sub: "Need help with a delivery? Our support team is available 24/7.",
+        contact_call: "Call or WhatsApp",
+        contact_email_label: "Email Support",
+        contact_office: "Head Office",
+        contact_name: "Your Name",
+        contact_phone: "Your Phone",
+        contact_msg: "Message",
+        contact_send: "Send Message",
+        contact_placeholder_name: "John Doe",
+        contact_placeholder_msg: "How can we help?",
+
+        dr_login: "Login",
+        dr_signup: "Sign Up",
+        dr_id: "Driver ID",
+        dr_pass: "Password",
+        dr_btn_login: "Log In",
+        dr_profile_photo: "Profile Photo",
+        dr_fullname: "Full Name",
+        dr_dob: "Date of Birth",
+        dr_phone: "Phone Number",
+        dr_email: "Email Address",
+        dr_address: "Current Address",
+        dr_id_num: "ID Card Number",
+        dr_id_issue: "ID Issue Date",
+        dr_id_expiry: "ID Expiry Date",
+        dr_id_front: "Upload ID Front",
+        dr_id_back: "Upload ID Back",
+        dr_btn_submit: "Submit Application",
+        dr_pending_title: "Account Under Review",
+        dr_pending_sub: "Your documents are being verified. You will be able to go online once approved.",
+        dr_offline_title: "You are currently Offline",
+        dr_offline_sub: "Click 'GO ONLINE' at the top right to start receiving new delivery requests.",
+        dr_tab_available: "Available",
+        dr_tab_history: "My Deliveries",
+        dr_go_online: "GO ONLINE",
+        dr_go_offline: "GO OFFLINE",
+        dr_welcome: "Welcome,",
+        dr_waiting: "Waiting for admin approval...",
+        dr_listening: "Listening for new requests...",
+        dr_offline_status: "You are offline",
+        dr_pending_status: "Account Pending Approval",
+        dr_order_id: "Order ID",
+        dr_collect_cash: "Collect Cash",
+        dr_call: "Call",
+        dr_maps: "Maps",
+        dr_delivered: "Delivered",
+        dr_reject: "Reject",
+        dr_accept: "Accept",
+        dr_no_deliv: "No deliveries yet.",
+        dr_cancel: "Cancel / Reassign",
+        dr_in_transit: "In Transit",
+        dr_cancelled_client: "Cancelled (Client)",
+        dr_cancelled_you: "Cancelled (You)",
+
         adm_live_orders: "Live Orders",
         adm_live_map: "Live Map",
         adm_driver_apps: "Driver Apps",
@@ -30,9 +141,119 @@
         adm_save_contacts: "Save Contacts",
         adm_revenue_lost: "Revenue Lost (FCFA)",
         adm_cancel_by_drivers: "Cancelled by Drivers",
-        adm_cancel_by_clients: "Cancelled by Clients",
+        adm_cancel_by_clients: "Cancelled by Clients"
+    },
+    fr: {
+        nav_book: "Réserver",
+        nav_track: "Suivre",
+        nav_about: "À Propos",
+        nav_contact: "Contact",
+        nav_driver: "Espace Chauffeur",
+        nav_admin: "Admin",
+        nav_login: "Connexion",
+        nav_logout: "Déconnexion",
+        
+        welcome_back: "Bon Retour",
+        welcome_sub: "Connectez-vous ou créez un compte pour commencer.",
+        email_label: "Adresse Email",
+        password_label: "Mot de passe",
+        forgot_pass: "Mot de passe oublié ?",
+        terms_agree: "J'accepte les Termes & Conditions.",
+        btn_signup: "S'inscrire",
+        btn_login: "Se Connecter",
+        
+        book_title: "Réserver une Livraison",
+        pickup_label: "Lieu de Ramassage",
+        dropoff_label: "Lieu de Livraison",
+        landmark_label: "Point de repère (Optionnel)",
+        receiver_label: "Téléphone du destinataire",
+        base_fare: "Tarif de base",
+        dist_time: "Distance & Temps",
+        driver_to_pickup: "Chauffeur vers vous",
+        nearest_driver: "Chauffeur le plus proche",
+        fuel: "Surcharge Carburant",
+        total_price: "Prix Total",
+        
+        live_tracking: "Suivi en Direct",
+        driver_info: "Votre Chauffeur",
+        btn_call: "Appeler",
+        searching_driver: "Recherche d'un chauffeur...",
+        please_wait: "Veuillez patienter, nous cherchons le chauffeur le plus proche.",
+        btn_cancel_deliv: "Annuler la Livraison",
+        btn_book_another: "Réserver une autre Livraison",
+        
+        track_title: "Suivre votre Livraison",
+        track_sub: "Entrez le code de suivi fourni lors de votre réservation.",
+        btn_find: "Trouver la Livraison",
+        track_error: "Livraison introuvable. Vérifiez le code.",
+        
+        status_pending: "En attente",
+        status_accepted: "En transit",
+        status_delivered: "Livré",
 
-        // Add inside the "fr" block:
+        about_title: "Redéfinir la Livraison au Cameroun",
+        about_sub: "Nous sommes Big Waves. Nous connectons les entreprises et les particuliers à des services de livraison à moto fiables, rapides et transparents.",
+        about_mission_title: "Notre Mission",
+        about_mission_p1: "Autonomiser les entreprises locales et les particuliers en fournissant un réseau de livraison transparent, abordable et traçable. Nous pensons qu'envoyer un colis en ville devrait être aussi simple que d'envoyer un texto.",
+        about_mission_p2: "Avec nos prix fixes et notre modèle de paiement à la livraison, nous éliminons les frictions des paiements en ligne, garantissant la confiance entre l'expéditeur, le chauffeur et le destinataire.",
+        about_video_title: "Voyez-nous en Action",
+        about_video_sub: "De courts extraits de 15 secondes de nos chauffeurs à travers le Cameroun.",
+
+        contact_title: "Contactez-nous",
+        contact_sub: "Besoin d'aide avec une livraison ? Notre équipe de support est disponible 24h/24 et 7j/7.",
+        contact_call: "Appel ou WhatsApp",
+        contact_email_label: "Support par Email",
+        contact_office: "Siège Social",
+        contact_name: "Votre Nom",
+        contact_phone: "Votre Téléphone",
+        contact_msg: "Message",
+        contact_send: "Envoyer le Message",
+        contact_placeholder_name: "Jean Dupont",
+        contact_placeholder_msg: "Comment pouvons-nous vous aider ?",
+
+        dr_login: "Connexion",
+        dr_signup: "S'inscrire",
+        dr_id: "ID Chauffeur",
+        dr_pass: "Mot de passe",
+        dr_btn_login: "Se Connecter",
+        dr_profile_photo: "Photo de Profil",
+        dr_fullname: "Nom Complet",
+        dr_dob: "Date de Naissance",
+        dr_phone: "Numéro de Téléphone",
+        dr_email: "Adresse Email",
+        dr_address: "Adresse Actuelle",
+        dr_id_num: "Numéro de Carte d'Identité",
+        dr_id_issue: "Date de Délivrance",
+        dr_id_expiry: "Date d'Expiration",
+        dr_id_front: "Uploader le Recto de l'ID",
+        dr_id_back: "Uploader le Verso de l'ID",
+        dr_btn_submit: "Soumettre la Demande",
+        dr_pending_title: "Compte en Cours d'Examen",
+        dr_pending_sub: "Vos documents sont en cours de vérification. Vous pourrez vous connecter une fois approuvé.",
+        dr_offline_title: "Vous êtes actuellement Hors Ligne",
+        dr_offline_sub: "Cliquez sur 'SE CONNECTER' en haut à droite pour commencer à recevoir des demandes.",
+        dr_tab_available: "Disponibles",
+        dr_tab_history: "Mes Livraisons",
+        dr_go_online: "SE CONNECTER",
+        dr_go_offline: "SE DÉCONNECTER",
+        dr_welcome: "Bienvenue,",
+        dr_waiting: "En attente d'approbation...",
+        dr_listening: "À l'écoute des nouvelles demandes...",
+        dr_offline_status: "Vous êtes hors ligne",
+        dr_pending_status: "Approbation du compte en attente",
+        dr_order_id: "N° de Commande",
+        dr_collect_cash: "Encaisser",
+        dr_call: "Appeler",
+        dr_maps: "Cartes",
+        dr_delivered: "Livré",
+        dr_reject: "Refuser",
+        dr_accept: "Accepter",
+        dr_no_deliv: "Aucune livraison pour le moment.",
+        dr_cancel: "Annuler / Réassigner",
+        dr_in_transit: "En Transit",
+        dr_cancelled_client: "Annulé (Client)",
+        dr_cancelled_you: "Annulé (Vous)",
+
         adm_live_orders: "Commandes en Direct",
         adm_live_map: "Carte en Direct",
         adm_driver_apps: "Chauffeurs",
@@ -64,4 +285,46 @@
         adm_save_contacts: "Enregistrer les Contacts",
         adm_revenue_lost: "Revenus Perdus (FCFA)",
         adm_cancel_by_drivers: "Annulé par Chauffeurs",
-        adm_cancel_by_clients: "Annulé par Clients",
+        adm_cancel_by_clients: "Annulé par Clients"
+    }
+};
+
+function setLanguage(lang) {
+    localStorage.setItem('bw_lang', lang);
+    applyTranslations();
+    // Reload the page to ensure dynamic content (like tables) rebuilds in the new language
+    setTimeout(() => {
+        location.reload();
+    }, 100);
+}
+
+function applyTranslations() {
+    const lang = localStorage.getItem('bw_lang') || 'en';
+    const elements = document.querySelectorAll('[data-i18n]');
+    
+    elements.forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (translations[lang] && translations[lang][key]) {
+            if (el.tagName === 'INPUT' && el.hasAttribute('placeholder')) {
+                el.placeholder = translations[lang][key];
+            } else {
+                el.innerText = translations[lang][key];
+            }
+        }
+    });
+
+    // Update active language button styling
+    const btnEn = document.getElementById('btn-en');
+    const btnFr = document.getElementById('btn-fr');
+    if (btnEn && btnFr) {
+        if (lang === 'fr') {
+            btnFr.className = "text-xs bg-brandTeal text-white px-2 py-1 rounded ml-2 font-bold transition";
+            btnEn.className = "text-xs text-gray-400 hover:text-white px-2 py-1 rounded ml-1 font-bold transition";
+        } else {
+            btnEn.className = "text-xs bg-brandTeal text-white px-2 py-1 rounded ml-2 font-bold transition";
+            btnFr.className = "text-xs text-gray-400 hover:text-white px-2 py-1 rounded ml-1 font-bold transition";
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', applyTranslations);

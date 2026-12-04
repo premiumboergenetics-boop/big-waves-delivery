@@ -323,18 +323,20 @@
         async function fetchOrders() {
             const { data } = await db.from('orders').select('*').order('created_at', { ascending: false });
             if(!data) return;
+            
             const lang = localStorage.getItem('bw_lang') || 'en';
+            const t = translations[lang] || translations['en']; 
             
             const tbody = document.getElementById('ordersBody');
             tbody.innerHTML = '';
             data.forEach(order => {
                 let statusBadge;
-                if (order.status === 'pending') statusBadge = `<span class="text-orange-500 font-bold">${translations[lang].adm_pending}</span>`;
-                else if (order.status === 'accepted') statusBadge = `<span class="text-blue-500 font-bold">${translations[lang].adm_in_transit}</span>`;
-                else if (order.status === 'delivered') statusBadge = `<span class="text-green-500 font-bold">${translations[lang].adm_delivered}</span>`;
-                else if (order.status === 'client_cancelled') statusBadge = `<span class="text-red-500 font-bold">${translations[lang].adm_cancelled_client}</span>`;
-                else if (order.status === 'cancelled') statusBadge = `<span class="text-red-600 font-bold">${translations[lang].adm_cancelled_admin}</span>`;
-                else if (order.status === 'driver_cancelled') statusBadge = `<span class="text-red-600 font-bold">${translations[lang].adm_cancelled_driver}</span>`;
+                if (order.status === 'pending') statusBadge = `<span class="text-orange-500 font-bold">${t.adm_pending || 'Pending'}</span>`;
+                else if (order.status === 'accepted') statusBadge = `<span class="text-blue-500 font-bold">${t.adm_in_transit || 'In Transit'}</span>`;
+                else if (order.status === 'delivered') statusBadge = `<span class="text-green-500 font-bold">${t.adm_delivered || 'Delivered'}</span>`;
+                else if (order.status === 'client_cancelled') statusBadge = `<span class="text-red-500 font-bold">${t.adm_cancelled_client || 'Cancelled by Client'}</span>`;
+                else if (order.status === 'cancelled') statusBadge = `<span class="text-red-600 font-bold">${t.adm_cancelled_admin || 'Cancelled by Admin'}</span>`;
+                else if (order.status === 'driver_cancelled') statusBadge = `<span class="text-red-600 font-bold">${t.adm_cancelled_driver || 'Cancelled by Driver'}</span>`;
                 else statusBadge = `<span class="text-gray-500 font-bold">${order.status}</span>`;
 
                 const isCancelled = ['cancelled','client_cancelled','driver_cancelled'].includes(order.status);
@@ -354,9 +356,9 @@
 
                 let action = '';
                 if (order.status === 'pending') {
-                    action = `<button onclick="cancelOrder(${order.id})" class="text-red-500 font-bold text-xs">${translations[lang].adm_cancel_btn}</button>`;
+                    action = `<button onclick="cancelOrder(${order.id})" class="text-red-500 font-bold text-xs">${t.adm_cancel_btn || 'Cancel'}</button>`;
                 } else if (order.status === 'accepted') {
-                    action = `<button onclick="reassignOrder(${order.id})" class="text-orange-500 font-bold text-xs">${translations[lang].adm_reassign_btn}</button>`;
+                    action = `<button onclick="reassignOrder(${order.id})" class="text-orange-500 font-bold text-xs">${t.adm_reassign_btn || 'Reassign'}</button>`;
                 }
 
                 let driverCell;
