@@ -44,6 +44,7 @@
 
     <main class="flex-1 w-full flex flex-col items-center pb-32 overflow-y-auto">
 
+        <!-- Public Tracking Screen (Search) -->
         <div id="publicTrackingScreen" class="hidden w-full max-w-md mt-12 p-8 bg-white rounded-2xl shadow-xl border border-gray-100">
             <h2 class="text-2xl font-black text-brandNavy mb-2 text-center">Track Your Delivery</h2>
             <p class="text-gray-500 text-sm text-center mb-6">Enter the tracking code provided when you booked.</p>
@@ -54,6 +55,7 @@
             </form>
         </div>
 
+        <!-- Auth Screen -->
         <div id="authScreen" class="w-full max-w-md mt-12 p-8 bg-white rounded-2xl shadow-xl border border-gray-100">
             <div class="text-center mb-8">
                 <h2 class="text-3xl font-black text-brandNavy mb-2">Welcome Back</h2>
@@ -79,6 +81,7 @@
             </form>
         </div>
 
+        <!-- App Screen (Booking & Tracking) -->
         <div id="appScreen" class="hidden w-full max-w-6xl px-4 py-8 flex flex-col md:flex-row gap-8">
             <div class="hidden md:flex flex-col w-1/3 gap-6">
                 <div class="rounded-2xl overflow-hidden shadow-lg h-64 relative group">
@@ -122,7 +125,7 @@
                     </div>
                 </div>
 
-                <!-- 🚀 UPDATED TRACKING SCREEN WITHOUT LEAFLET -->
+                <!-- Tracking Screen -->
                 <div id="trackingScreen" class="hidden bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8 text-center">
                     <h2 class="text-2xl font-black text-brandNavy mb-2">Live Tracking</h2>
                     <p class="text-sm text-gray-500 mb-8">Ref: <span id="displayTrackingRef" class="font-bold text-brandTeal">---</span></p>
@@ -139,7 +142,7 @@
                             <a id="driverCallBtn" href="#" class="bg-brandTeal text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-brandTeal/30 hover:bg-sky-500 transition flex items-center gap-2">📞 Call</a>
                         </div>
                         
-                        <!-- 🚀 GOOGLE MAPS BUTTON INSTEAD OF LEAFLET -->
+                        <!-- GOOGLE MAPS BUTTON -->
                         <a id="clientGoogleMapsBtn" href="#" target="_blank" class="w-full bg-brandNavy text-white font-black text-lg py-4 rounded-xl shadow-lg hover:bg-gray-900 transition text-center flex items-center justify-center gap-2">
                             <span>📍</span> Open Live Map on Google Maps
                         </a>
@@ -166,7 +169,7 @@
         <div class="max-w-3xl mx-auto"><button id="bookBtn" disabled class="w-full bg-gray-300 text-gray-500 font-black text-lg py-4 rounded-xl cursor-not-allowed transition-all">Waiting for GPS Location...</button></div>
     </div>
 
-    <!-- Keep Leaflet ONLY for the Booking Map -->
+    <!-- Leaflet for Booking Map ONLY -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     
@@ -436,10 +439,13 @@
             }
         }
 
+        // 🚀 FIXED: Show the appScreen wrapper so the tracking screen becomes visible
         function startTracking(orderId = null, trackingRef = null) {
-            document.getElementById('publicTrackingScreen').classList.add('hidden');
+            hideAllScreens();
+            document.getElementById('appScreen').classList.remove('hidden'); 
+            document.getElementById('appScreen').classList.add('flex'); 
+            
             document.getElementById('bookingScreen').classList.add('hidden');
-            document.getElementById('actionBar').classList.add('hidden');
             document.getElementById('trackingScreen').classList.remove('hidden');
 
             if (orderId) currentTrackingOrderId = orderId;
@@ -455,7 +461,11 @@
 
             query.single().then(({ data: order, error }) => {
                 if (error || !order) {
-                    if (trackingRef) document.getElementById('trackError').classList.remove('hidden');
+                    if (trackingRef) {
+                        document.getElementById('trackError').classList.remove('hidden');
+                        document.getElementById('trackingScreen').classList.add('hidden');
+                        showPublicTracking();
+                    }
                     return;
                 }
 
@@ -474,7 +484,6 @@
                         });
                     }
 
-                    // 🚀 GOOGLE MAPS LINK
                     document.getElementById('clientGoogleMapsBtn').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(order.dropoff_address)}`;
                 }
 
@@ -494,7 +503,6 @@
                                 });
                             }
                             
-                            // 🚀 GOOGLE MAPS LINK
                             document.getElementById('clientGoogleMapsBtn').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(updated.dropoff_address)}`;
                         }
 
