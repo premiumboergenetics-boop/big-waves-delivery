@@ -43,7 +43,6 @@
             </nav>
 
             <div class="flex items-center gap-3 shrink-0">
-                <!-- LANGUAGE TOGGLE -->
                 <div class="flex items-center bg-gray-900 rounded-lg p-1 border border-gray-700">
                     <button id="btn-en" onclick="setLanguage('en')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">EN</button>
                     <button id="btn-fr" onclick="setLanguage('fr')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">FR</button>
@@ -54,23 +53,19 @@
 
     <main class="flex-1 relative w-full px-4 py-12 flex justify-center items-start">
         
-        <!-- Left Floating Image -->
         <div class="hidden lg:block absolute left-10 top-24 w-64 h-80 rounded-2xl overflow-hidden shadow-2xl border-4 border-white animate-float z-0 opacity-80">
             <img id="contactLeftImg" class="w-full h-full object-cover" alt="Delivery left">
         </div>
 
-        <!-- Right Floating Image -->
         <div class="hidden lg:block absolute right-10 top-48 w-64 h-80 rounded-2xl overflow-hidden shadow-2xl border-4 border-white animate-float-delayed z-0 opacity-80">
             <img id="contactRightImg" class="w-full h-full object-cover" alt="Delivery right">
         </div>
 
-        <!-- Main Contact Form -->
         <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 md:p-12 w-full max-w-2xl relative z-10">
             <h2 data-i18n="contact_title" class="text-3xl font-black text-brandNavy mb-2 text-center">Get in Touch</h2>
             <p data-i18n="contact_sub" class="text-gray-500 text-center mb-8">Need help with a delivery? Our support team is available 24/7.</p>
 
             <div class="space-y-6 mb-8">
-                <!-- Phone -->
                 <div class="flex items-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
                     <div class="w-12 h-12 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-2xl">📞</div>
                     <div>
@@ -79,7 +74,6 @@
                     </div>
                 </div>
                 
-                <!-- Email -->
                 <div class="flex items-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
                     <div class="w-12 h-12 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center text-2xl">✉️</div>
                     <div>
@@ -88,7 +82,6 @@
                     </div>
                 </div>
 
-                <!-- Address -->
                 <div class="flex items-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
                     <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-2xl">📍</div>
                     <div>
@@ -123,24 +116,33 @@
 
         document.getElementById('navLogo').src = SITE_CONFIG.images.logo;
         
-        // Load text from config
         document.getElementById('contactPhone').innerText = SITE_CONFIG.brand.supportPhone;
         document.getElementById('contactEmail').innerText = SITE_CONFIG.brand.supportEmail;
         document.getElementById('contactAddress').innerText = SITE_CONFIG.brand.officeAddress;
 
-        // Fetch dynamic images from database, fallback to config
         async function loadContactImages() {
             let leftImg = SITE_CONFIG.images.gallery1;
             let rightImg = SITE_CONFIG.images.gallery2;
 
-            const { data } = await db.from('site_settings').select('contact_left_image, contact_right_image').eq('id', 1).single();
-            if (data) {
-                if (data.contact_left_image) leftImg = data.contact_left_image;
-                if (data.contact_right_image) rightImg = data.contact_right_image;
-            }
+            try {
+                const { data, error } = await db.from('site_settings').select('contact_left_image, contact_right_image').eq('id', 1).single();
+                
+                if (error) {
+                    console.error("Supabase Error:", error);
+                    alert("DB Error: " + error.message);
+                    return;
+                }
 
-            document.getElementById('contactLeftImg').src = leftImg;
-            document.getElementById('contactRightImg').src = rightImg;
+                if (data) {
+                    if (data.contact_left_image && data.contact_left_image.trim() !== '') leftImg = data.contact_left_image;
+                    if (data.contact_right_image && data.contact_right_image.trim() !== '') rightImg = data.contact_right_image;
+                }
+
+                document.getElementById('contactLeftImg').src = leftImg;
+                document.getElementById('contactRightImg').src = rightImg;
+            } catch (err) {
+                console.error("Script Error:", err);
+            }
         }
         
         loadContactImages();
