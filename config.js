@@ -7,7 +7,7 @@ const SITE_CONFIG = {
     name: "BIG WAVES",
     tagline: "Delivery",
     supportPhone: "+237 653 70 49 19",
-    supportEmail: "support@bigwaves.cm", // 🚀 UPDATED EMAIL
+    supportEmail: "support@bigwaves.cm",
     officeAddress: "Douala, Cameroon",
     navBg: "#0f172a",
     navText: "#e5e7eb",
@@ -22,7 +22,6 @@ const SITE_CONFIG = {
     driverPlaceholder: "https://cdn-icons-png.flaticon.com/512/149/149071.png",
     contactHero: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
     
-    // 🚀 NEW: Gallery images for About Us
     gallery1: "https://images.unsplash.com/photo-1595246140625-573b715d11dc?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80",
     gallery2: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80",
     gallery3: "https://images.unsplash.com/photo-1526367790999-0150786686a2?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80",

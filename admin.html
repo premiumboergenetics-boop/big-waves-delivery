@@ -190,8 +190,19 @@
 
                 <!-- 6. MEDIA MANAGER TAB -->
                 <div id="tab-media" class="hidden max-w-4xl">
-                    <h2 data-i18n="adm_media_title" class="text-2xl font-black text-gray-800 mb-6">Media Manager</h2>
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 data-i18n="adm_media_title" class="text-2xl font-black text-gray-800">Media Manager</h2>
+                        <button onclick="testStorageConnection()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2 px-4 rounded-lg transition">🔧 Test Connection</button>
+                    </div>
                     <p data-i18n="adm_media_sub" class="text-sm text-gray-500 mb-6">Upload images or videos to update them across the website instantly. Leave blank to keep the existing image.</p>
+
+                    <!-- Current images preview -->
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 mb-6">
+                        <h3 class="font-black text-gray-800 mb-4 border-b pb-2">📸 Current Images</h3>
+                        <div id="currentImagesPreview" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <p class="text-xs text-gray-400 col-span-full">Loading current media...</p>
+                        </div>
+                    </div>
                     
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
@@ -512,12 +523,116 @@
             document.getElementById('badgeCancels').classList.remove('hidden');
         }
 
+        // ============================================================
+        // MEDIA MANAGER — FIXED
+        // ============================================================
+        let currentMediaSettings = null;
+
         async function loadMediaSettings() {
-            const { data } = await db.from('site_settings').select('*').eq('id', 1).maybeSingle();
-            if (data) {
-                console.log("Media settings loaded successfully");
+            console.log("[Media] Loading current settings...");
+            const preview = document.getElementById('currentImagesPreview');
+            
+            try {
+                const { data, error } = await db
+                    .from('site_settings')
+                    .select('*')
+                    .eq('id', 1)
+                    .maybeSingle();
+
+                console.log("[Media] Load result:", { data, error });
+
+                if (error) {
+                    preview.innerHTML = `<p class="text-xs text-red-500 col-span-full">Error loading settings: ${error.message}</p>`;
+                    return;
+                }
+
+                currentMediaSettings = data || {};
+
+                const fields = [
+                    { key: 'booking_image', label: 'Booking Hero', fallback: SITE_CONFIG.images.bookingHero },
+                    { key: 'about_main_image', label: 'About Main', fallback: SITE_CONFIG.images.aboutTeam },
+                    { key: 'about_gallery_1', label: 'Gallery 1', fallback: SITE_CONFIG.images.gallery1 },
+                    { key: 'about_gallery_2', label: 'Gallery 2', fallback: SITE_CONFIG.images.gallery2 },
+                    { key: 'about_gallery_3', label: 'Gallery 3', fallback: SITE_CONFIG.images.gallery3 },
+                    { key: 'contact_left_image', label: 'Contact Left', fallback: SITE_CONFIG.images.gallery1 },
+                    { key: 'contact_right_image', label: 'Contact Right', fallback: SITE_CONFIG.images.gallery2 }
+                ];
+
+                preview.innerHTML = fields.map(f => {
+                    const url = currentMediaSettings[f.key] || f.fallback;
+                    const isFromDb = !!currentMediaSettings[f.key];
+                    return `
+                        <div class="border rounded-lg overflow-hidden bg-gray-50">
+                            <img src="${url}" alt="${f.label}" class="w-full h-20 object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                            <div style="display:none" class="w-full h-20 items-center justify-center text-xs text-gray-400 bg-gray-100">No image</div>
+                            <div class="p-2">
+                                <p class="text-[10px] font-bold text-gray-700">${f.label}</p>
+                                <p class="text-[9px] ${isFromDb ? 'text-green-600' : 'text-gray-400'} font-bold">${isFromDb ? '✓ Custom' : 'Default'}</p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.error("[Media] Load error:", err);
+                preview.innerHTML = `<p class="text-xs text-red-500 col-span-full">Failed to load: ${err.message}</p>`;
             }
         }
+
+        // Test storage connection
+        window.testStorageConnection = async () => {
+            console.log("=== STORAGE DIAGNOSTIC ===");
+            let report = "🔧 Storage Diagnostic\n\n";
+
+            // 1. Check bucket
+            try {
+                const { data: buckets, error } = await db.storage.listBuckets();
+                if (error) {
+                    report += `❌ Buckets: ${error.message}\n`;
+                } else {
+                    const siteMedia = buckets?.find(b => b.id === 'site-media');
+                    report += siteMedia 
+                        ? `✅ Bucket 'site-media' exists (public: ${siteMedia.public})\n` 
+                        : `❌ Bucket 'site-media' NOT FOUND\n`;
+                }
+            } catch (e) {
+                report += `❌ Bucket check crashed: ${e.message}\n`;
+            }
+
+            // 2. Test upload
+            try {
+                const testBlob = new Blob(['test-upload-' + Date.now()], { type: 'text/plain' });
+                const testName = `_test-${Date.now()}.txt`;
+                const { error: upErr } = await db.storage.from('site-media').upload(testName, testBlob);
+                if (upErr) {
+                    report += `❌ Upload test FAILED: ${upErr.message}\n`;
+                } else {
+                    report += `✅ Upload test SUCCESS\n`;
+                    await db.storage.from('site-media').remove([testName]);
+                }
+            } catch (e) {
+                report += `❌ Upload crashed: ${e.message}\n`;
+            }
+
+            // 3. Check table
+            try {
+                const { data: row, error } = await db.from('site_settings').select('*').eq('id', 1).maybeSingle();
+                if (error) {
+                    report += `❌ Table read error: ${error.message}\n`;
+                } else if (!row) {
+                    report += `⚠️ site_settings row id=1 MISSING (will auto-create on save)\n`;
+                } else {
+                    report += `✅ site_settings row exists\n`;
+                    const customCount = ['booking_image','about_main_image','about_gallery_1','about_gallery_2','about_gallery_3','contact_left_image','contact_right_image']
+                        .filter(k => row[k] && row[k].trim() !== '').length;
+                    report += `📊 ${customCount} custom image(s) currently set\n`;
+                }
+            } catch (e) {
+                report += `❌ Table check crashed: ${e.message}\n`;
+            }
+
+            console.log(report);
+            alert(report);
+        };
 
         window.saveMedia = async () => {
             const btn = document.getElementById('saveMediaBtn');
@@ -529,71 +644,53 @@
             status.innerText = "Starting upload...";
 
             const updates = {};
+            let successCount = 0;
+
+            const uploadFile = async (fileInputId, dbColumn, prefix) => {
+                const file = document.getElementById(fileInputId)?.files[0];
+                if (!file) return;
+                
+                status.innerText = `Uploading ${prefix}... (${file.name})`;
+                console.log(`[Upload] Starting ${prefix}:`, file.name, file.size, "bytes");
+                
+                try {
+                    const ext = file.name.split('.').pop() || 'jpg';
+                    const fileName = `${prefix}-${Date.now()}.${ext}`;
+                    
+                    const { data: uploadData, error: uploadError } = await db.storage
+                        .from('site-media')
+                        .upload(fileName, file, { cacheControl: '3600', upsert: true });
+                    
+                    if (uploadError) {
+                        console.error(`[Upload] ${prefix} FAILED:`, uploadError);
+                        throw new Error(`${prefix} upload: ${uploadError.message}`);
+                    }
+                    
+                    console.log(`[Upload] ${prefix} SUCCESS:`, uploadData);
+                    
+                    const { data: urlData } = db.storage.from('site-media').getPublicUrl(fileName);
+                    
+                    if (!urlData?.publicUrl) {
+                        throw new Error(`${prefix}: could not get public URL`);
+                    }
+                    
+                    updates[dbColumn] = urlData.publicUrl;
+                    successCount++;
+                    console.log(`[Upload] URL saved: ${dbColumn} = ${urlData.publicUrl}`);
+                } catch (err) {
+                    console.error(`[Upload] Error ${prefix}:`, err);
+                    throw err;
+                }
+            };
 
             try {
-                const fileBooking = document.getElementById('mediaBooking').files[0];
-                if (fileBooking) {
-                    status.innerText = "Uploading Booking Hero...";
-                    const fileName = `booking-${Date.now()}.jpg`;
-                    const { error } = await db.storage.from('site-media').upload(fileName, fileBooking);
-                    if (error) throw new Error("Booking upload failed: " + error.message);
-                    updates.booking_image = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
-                }
-
-                const fileAboutMain = document.getElementById('mediaAboutMain').files[0];
-                if (fileAboutMain) {
-                    status.innerText = "Uploading About Main...";
-                    const ext = fileAboutMain.name.split('.').pop();
-                    const fileName = `about-main-${Date.now()}.${ext}`;
-                    const { error } = await db.storage.from('site-media').upload(fileName, fileAboutMain);
-                    if (error) throw new Error("About Main upload failed: " + error.message);
-                    updates.about_main_image = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
-                }
-
-                const fileGal1 = document.getElementById('mediaGal1').files[0];
-                if (fileGal1) {
-                    status.innerText = "Uploading Gallery 1...";
-                    const fileName = `gal-1-${Date.now()}.jpg`;
-                    const { error } = await db.storage.from('site-media').upload(fileName, fileGal1);
-                    if (error) throw new Error("Gallery 1 upload failed: " + error.message);
-                    updates.about_gallery_1 = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
-                }
-
-                const fileGal2 = document.getElementById('mediaGal2').files[0];
-                if (fileGal2) {
-                    status.innerText = "Uploading Gallery 2...";
-                    const fileName = `gal-2-${Date.now()}.jpg`;
-                    const { error } = await db.storage.from('site-media').upload(fileName, fileGal2);
-                    if (error) throw new Error("Gallery 2 upload failed: " + error.message);
-                    updates.about_gallery_2 = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
-                }
-
-                const fileGal3 = document.getElementById('mediaGal3').files[0];
-                if (fileGal3) {
-                    status.innerText = "Uploading Gallery 3...";
-                    const fileName = `gal-3-${Date.now()}.jpg`;
-                    const { error } = await db.storage.from('site-media').upload(fileName, fileGal3);
-                    if (error) throw new Error("Gallery 3 upload failed: " + error.message);
-                    updates.about_gallery_3 = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
-                }
-
-                const fileContactLeft = document.getElementById('mediaContactLeft').files[0];
-                if (fileContactLeft) {
-                    status.innerText = "Uploading Contact Left...";
-                    const fileName = `contact-left-${Date.now()}.jpg`;
-                    const { error } = await db.storage.from('site-media').upload(fileName, fileContactLeft);
-                    if (error) throw new Error("Contact Left upload failed: " + error.message);
-                    updates.contact_left_image = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
-                }
-
-                const fileContactRight = document.getElementById('mediaContactRight').files[0];
-                if (fileContactRight) {
-                    status.innerText = "Uploading Contact Right...";
-                    const fileName = `contact-right-${Date.now()}.jpg`;
-                    const { error } = await db.storage.from('site-media').upload(fileName, fileContactRight);
-                    if (error) throw new Error("Contact Right upload failed: " + error.message);
-                    updates.contact_right_image = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
-                }
+                await uploadFile('mediaBooking', 'booking_image', 'booking');
+                await uploadFile('mediaAboutMain', 'about_main_image', 'about-main');
+                await uploadFile('mediaGal1', 'about_gallery_1', 'gal-1');
+                await uploadFile('mediaGal2', 'about_gallery_2', 'gal-2');
+                await uploadFile('mediaGal3', 'about_gallery_3', 'gal-3');
+                await uploadFile('mediaContactLeft', 'contact_left_image', 'contact-left');
+                await uploadFile('mediaContactRight', 'contact_right_image', 'contact-right');
 
                 if (Object.keys(updates).length === 0) {
                     alert("No files selected to upload.");
@@ -604,23 +701,53 @@
                 }
 
                 status.innerText = "Saving URLs to database...";
-                const { error: dbError } = await db.from('site_settings').update(updates).eq('id', 1);
-                if (dbError) throw new Error("Database save failed: " + dbError.message);
+                console.log("[DB] Updates to save:", updates);
+
+                // Check row exists
+                const { data: existing, error: checkErr } = await db
+                    .from('site_settings')
+                    .select('id')
+                    .eq('id', 1)
+                    .maybeSingle();
+                
+                if (checkErr) {
+                    throw new Error("DB check failed: " + checkErr.message);
+                }
+
+                if (!existing) {
+                    console.log("[DB] Row missing — inserting new row...");
+                    const { error: insErr } = await db
+                        .from('site_settings')
+                        .insert([{ id: 1, ...updates }]);
+                    if (insErr) throw new Error("DB insert failed: " + insErr.message);
+                } else {
+                    console.log("[DB] Updating existing row...");
+                    const { data: updated, error: updErr } = await db
+                        .from('site_settings')
+                        .update(updates)
+                        .eq('id', 1)
+                        .select();
+                    if (updErr) throw new Error("DB update failed: " + updErr.message);
+                    console.log("[DB] Update result:", updated);
+                }
 
                 status.className = "text-sm font-bold text-green-600 mt-3";
-                status.innerText = "✅ Media updated successfully! Refresh the client pages to see changes.";
-                alert("Media successfully uploaded and updated!");
-                document.getElementById('tab-media').querySelectorAll('input[type="file"]').forEach(input => input.value = '');
+                status.innerText = `✅ ${successCount} image(s) uploaded & saved! Refresh client pages to see changes.`;
+                alert(`✅ Success! ${successCount} image(s) updated.`);
+                
+                document.getElementById('tab-media').querySelectorAll('input[type="file"]').forEach(i => i.value = '');
+                loadMediaSettings();
+                
             } catch (err) {
-                console.error(err);
+                console.error("[SaveMedia] FATAL:", err);
                 status.className = "text-sm font-bold text-red-600 mt-3";
-                status.innerText = "❌ Error: " + err.message;
-                alert(err.message);
+                status.innerText = "❌ " + err.message;
+                alert("❌ Upload failed:\n\n" + err.message + "\n\nOpen browser console (F12) for details.");
             } finally {
                 btn.disabled = false;
                 btn.innerText = "Save All Media";
             }
-        }
+        };
 
         let foundDriver = null;
         document.getElementById('searchDriverReset').addEventListener('input', async function() {
@@ -634,10 +761,10 @@
                 return;
             }
 
-            const { data, error } = await db.from('drivers')
+            const { data } = await db.from('drivers')
                 .select('*')
                 .or(`phone.eq.${query},driver_id_code.eq.${query}`)
-                .single();
+                .maybeSingle();
 
             if (data) {
                 foundDriver = data;
