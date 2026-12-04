@@ -10,6 +10,33 @@
     <script>
         tailwind.config = { theme: { extend: { colors: { brandTeal: '#0ea5e9', brandNavy: '#0f172a', brandOrange: '#f97316', brandLight: '#f8fafc' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
     </script>
+    <style>
+        /* 🚀 CSS for the marquee image slideshow */
+        @keyframes scroll-left {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+        @keyframes scroll-right {
+            0% { transform: translateX(-50%); }
+            100% { transform: translateX(0); }
+        }
+        .marquee-container {
+            overflow: hidden;
+            white-space: nowrap;
+            width: 100%;
+            display: flex;
+        }
+        .marquee-content {
+            display: flex;
+            gap: 1rem;
+            width: max-content;
+        }
+        .marquee-left { animation: scroll-left 25s linear infinite; }
+        .marquee-right { animation: scroll-right 25s linear infinite; }
+        
+        /* Pause animation on hover */
+        .marquee-container:hover .marquee-content { animation-play-state: paused; }
+    </style>
 </head>
 <body class="bg-brandLight font-sans text-gray-800 flex flex-col min-h-screen">
 
@@ -32,25 +59,135 @@
         </div>
     </header>
 
-    <main class="flex-1 max-w-4xl mx-auto w-full px-4 py-12">
-        <div class="text-center mb-12">
-            <h2 class="text-4xl font-black text-brandNavy mb-4">Redefining Delivery in Cameroon</h2>
+    <main class="flex-1 w-full pb-20 overflow-hidden">
+        
+        <!-- Header Text -->
+        <div class="text-center py-12 px-4">
+            <h2 class="text-4xl md:text-5xl font-black text-brandNavy mb-4">Redefining Delivery in Cameroon</h2>
             <p class="text-lg text-gray-600 max-w-2xl mx-auto">We are Big Waves. We connect businesses and individuals with reliable, fast, and transparent motorcycle delivery services.</p>
         </div>
 
-        <div class="grid md:grid-cols-2 gap-8 mb-12">
-            <img id="aboutTeamImg" alt="Delivery Team" class="rounded-2xl shadow-lg h-80 w-full object-cover">
+        <!-- 🚀 NEW: Animated Left & Right Image Slideshows -->
+        <div class="space-y-4 mb-16 opacity-90">
+            <!-- Top Row (Scrolls Left) -->
+            <div class="marquee-container -rotate-1 scale-105 shadow-xl">
+                <div class="marquee-content marquee-left">
+                    <!-- Duplicated arrays for seamless looping -->
+                    <img id="gal1a" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 1">
+                    <img id="gal2a" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 2">
+                    <img id="gal3a" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 3">
+                    <img id="gal4a" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 4">
+                    <img id="gal5a" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 5">
+                    
+                    <img id="gal1b" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 1">
+                    <img id="gal2b" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 2">
+                    <img id="gal3b" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 3">
+                    <img id="gal4b" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 4">
+                    <img id="gal5b" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 5">
+                </div>
+            </div>
+            <!-- Bottom Row (Scrolls Right) -->
+            <div class="marquee-container rotate-1 scale-105 shadow-xl">
+                <div class="marquee-content marquee-right">
+                    <img id="gal6a" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 6">
+                    <img id="gal4c" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 4">
+                    <img id="gal2c" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 2">
+                    <img id="gal5c" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 5">
+                    <img id="gal3c" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 3">
+                    
+                    <img id="gal6b" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 6">
+                    <img id="gal4d" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 4">
+                    <img id="gal2d" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 2">
+                    <img id="gal5d" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 5">
+                    <img id="gal3d" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 3">
+                </div>
+            </div>
+        </div>
+
+        <!-- Our Mission (With 15-second video replacement space) -->
+        <div class="max-w-6xl mx-auto px-4 grid md:grid-cols-2 gap-12 items-center mb-16">
+            <div class="relative rounded-2xl overflow-hidden shadow-2xl aspect-video bg-gray-900 group">
+                <!-- 🚀 REPLACE THIS IMG TAG WITH YOUR <video> TAG -->
+                <img id="aboutTeamImg" alt="Delivery Team" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition duration-500">
+                
+                <!-- Overlay play button for visual effect -->
+                <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div class="w-16 h-16 bg-white/30 backdrop-blur-sm rounded-full flex items-center justify-center border-2 border-white shadow-lg">
+                        <span class="text-white text-2xl ml-1">▶</span>
+                    </div>
+                </div>
+            </div>
             <div class="flex flex-col justify-center">
-                <h3 class="text-2xl font-black text-brandNavy mb-4">Our Mission</h3>
-                <p class="text-gray-600 mb-4 leading-relaxed">To empower local businesses and individuals by providing a seamless, affordable, and trackable delivery network. We believe that getting a package across town should be as easy as sending a text message.</p>
-                <p class="text-gray-600 leading-relaxed">With our upfront pricing and cash-on-delivery model, we eliminate the friction of online payments, ensuring trust between the sender, the driver, and the receiver.</p>
+                <h3 class="text-3xl font-black text-brandNavy mb-4">Our Mission</h3>
+                <p class="text-gray-600 mb-4 leading-relaxed text-lg">To empower local businesses and individuals by providing a seamless, affordable, and trackable delivery network. We believe that getting a package across town should be as easy as sending a text message.</p>
+                <p class="text-gray-600 leading-relaxed text-lg">With our upfront pricing and cash-on-delivery model, we eliminate the friction of online payments, ensuring trust between the sender, the driver, and the receiver.</p>
+            </div>
+        </div>
+
+        <!-- 🚀 NEW: 15-Second Video Slideshow Section -->
+        <div class="bg-gray-900 py-16">
+            <div class="max-w-6xl mx-auto px-4 text-center">
+                <h3 class="text-3xl font-black text-white mb-2">See Us In Action</h3>
+                <p class="text-gray-400 mb-10">Short 15-second clips from our riders across Cameroon.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Video 1 -->
+                    <div class="bg-gray-800 rounded-2xl overflow-hidden shadow-xl aspect-[9/16] relative group">
+                        <!-- 🚀 REPLACE WITH YOUR <video> TAG -->
+                        <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition">
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <span class="bg-brandOrange text-white text-xs font-bold px-3 py-1 rounded-full absolute top-4 right-4">0:15</span>
+                            <div class="w-12 h-12 bg-white/20 backdrop-blur rounded-full flex items-center justify-center border border-white"><span class="text-white ml-1">▶</span></div>
+                        </div>
+                        <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
+                            <p class="text-white font-bold text-sm">Douala Express Run</p>
+                        </div>
+                    </div>
+                    <!-- Video 2 -->
+                    <div class="bg-gray-800 rounded-2xl overflow-hidden shadow-xl aspect-[9/16] relative group">
+                        <img src="https://images.unsplash.com/photo-1526367790999-0150786686a2?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition">
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <span class="bg-brandOrange text-white text-xs font-bold px-3 py-1 rounded-full absolute top-4 right-4">0:15</span>
+                            <div class="w-12 h-12 bg-white/20 backdrop-blur rounded-full flex items-center justify-center border border-white"><span class="text-white ml-1">▶</span></div>
+                        </div>
+                        <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
+                            <p class="text-white font-bold text-sm">Rain or Shine</p>
+                        </div>
+                    </div>
+                    <!-- Video 3 -->
+                    <div class="bg-gray-800 rounded-2xl overflow-hidden shadow-xl aspect-[9/16] relative group">
+                        <img src="https://images.unsplash.com/photo-1580674684081-7617fbf3d745?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition">
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <span class="bg-brandOrange text-white text-xs font-bold px-3 py-1 rounded-full absolute top-4 right-4">0:15</span>
+                            <div class="w-12 h-12 bg-white/20 backdrop-blur rounded-full flex items-center justify-center border border-white"><span class="text-white ml-1">▶</span></div>
+                        </div>
+                        <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
+                            <p class="text-white font-bold text-sm">Fragile Cargo Care</p>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </main>
 
     <script>
+        // Set standard logos and main image
         document.getElementById('navLogo').src = SITE_CONFIG.images.logo;
         document.getElementById('aboutTeamImg').src = SITE_CONFIG.images.aboutTeam;
+
+        // 🚀 Set Gallery Slideshow Images
+        const galImages = [
+            SITE_CONFIG.images.gallery1, SITE_CONFIG.images.gallery2, SITE_CONFIG.images.gallery3,
+            SITE_CONFIG.images.gallery4, SITE_CONFIG.images.gallery5, SITE_CONFIG.images.gallery6
+        ];
+
+        // Populate all the IDs generated in the HTML
+        document.getElementById('gal1a').src = galImages[0]; document.getElementById('gal1b').src = galImages[0];
+        document.getElementById('gal2a').src = galImages[1]; document.getElementById('gal2b').src = galImages[1]; document.getElementById('gal2c').src = galImages[1]; document.getElementById('gal2d').src = galImages[1];
+        document.getElementById('gal3a').src = galImages[2]; document.getElementById('gal3b').src = galImages[2]; document.getElementById('gal3c').src = galImages[2]; document.getElementById('gal3d').src = galImages[2];
+        document.getElementById('gal4a').src = galImages[3]; document.getElementById('gal4b').src = galImages[3]; document.getElementById('gal4c').src = galImages[3]; document.getElementById('gal4d').src = galImages[3];
+        document.getElementById('gal5a').src = galImages[4]; document.getElementById('gal5b').src = galImages[4]; document.getElementById('gal5c').src = galImages[4]; document.getElementById('gal5d').src = galImages[4];
+        document.getElementById('gal6a').src = galImages[5]; document.getElementById('gal6b').src = galImages[5];
     </script>
 </body>
 </html>
