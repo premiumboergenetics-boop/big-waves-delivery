@@ -7,6 +7,7 @@
     
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./config.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
     
     <script>
@@ -20,10 +21,10 @@
 </head>
 <body class="bg-brandLight text-gray-800 h-screen flex flex-col">
 
-    <header class="bg-brandNavy text-white shadow-lg sticky top-0 z-50 w-full">
+    <header class="bg-gray-800 text-white shadow-lg sticky top-0 z-50 w-full">
         <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
             <div class="flex items-center gap-3 cursor-pointer shrink-0" onclick="window.location.href='index.html'">
-                <img src="./images/logo.jpg" alt="Big Waves Logo" class="h-10 w-10 rounded-xl shadow-lg shadow-brandTeal/30 bg-white object-cover">
+                <img id="navLogo" alt="Big Waves Logo" class="h-10 w-10 rounded-xl shadow-lg shadow-brandTeal/30 bg-white object-cover">
                 <div><h1 class="text-xl font-black tracking-tighter leading-none">BIG WAVES</h1><p class="text-[10px] text-brandTeal font-bold tracking-widest leading-none mt-1 uppercase">Delivery</p></div>
             </div>
             
@@ -85,7 +86,7 @@
         <div id="appScreen" class="hidden w-full max-w-6xl px-4 py-8 flex flex-col md:flex-row gap-8">
             <div class="hidden md:flex flex-col w-1/3 gap-6">
                 <div class="rounded-2xl overflow-hidden shadow-lg h-64 relative group">
-                    <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Delivery Bike" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                    <img id="bookingHeroImg" alt="Delivery Bike" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-6"><div><p class="text-white font-black text-xl">Fast. Secure. Reliable.</p><p class="text-gray-300 text-xs">Delivering across Cameroon.</p></div></div>
                 </div>
                 <div class="bg-gradient-to-br from-brandNavy to-gray-900 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
@@ -137,7 +138,7 @@
                     <div id="driverInfoBox" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-5 mb-8 text-left">
                         <div class="flex items-center justify-between mb-4">
                             <div class="flex items-center gap-3">
-                                <img id="driverPhoto" src="" alt="Driver" class="w-12 h-12 rounded-full object-cover border-2 border-brandTeal">
+                                <img id="driverPhoto" alt="Driver" class="w-12 h-12 rounded-full object-cover border-2 border-brandTeal">
                                 <div>
                                     <p class="text-xs text-gray-500 font-bold uppercase">Your Driver</p>
                                     <p class="font-black text-gray-800 text-lg" id="driverNameText">Driver Name</p>
@@ -157,7 +158,6 @@
                         <p class="text-xs text-orange-500 mt-1">Please wait, we are finding the closest rider.</p>
                     </div>
 
-                    <!-- 🚀 NEW: Fallback status -->
                     <p id="fallbackMsg" class="hidden mb-6"></p>
 
                     <div id="clientCancelDiv" class="mb-4">
@@ -184,20 +184,21 @@
         
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         
+        // 🚀 Apply central images
+        document.getElementById('navLogo').src = SITE_CONFIG.images.logo;
+        document.getElementById('bookingHeroImg').src = SITE_CONFIG.images.bookingHero;
+        document.getElementById('driverPhoto').src = SITE_CONFIG.images.driverPlaceholder;
+        
         let currentUserEmail = "", pickupCoords = null, dropoffCoords = null;
         let map, pickupMarker, dropoffMarker;
         let activeTrackingChannel = null;
         let currentTrackingOrderId = null;
         let isSignupMode = false;
 
-        // 🚀 Pricing config
         const PRICING = { baseFare: 500, perKm: 55, perMin: 12, fuelSurcharge: 0.12 };
+        const FALLBACK_TIMEOUT_MS = 45000;
+        const FALLBACK_DRIVER_COST_FACTOR = 0.5;
 
-        // 🚀 Fallback config
-        const FALLBACK_TIMEOUT_MS = 45000;       // 45s window for targeted driver to accept
-        const FALLBACK_DRIVER_COST_FACTOR = 0.5; // halve approach fare after broadcast
-
-        // 🚀 Proximity & fallback state
         let nearestDriver = null;
         let driverApproachCost = 0;
         let deliveryCost = 0;
@@ -397,7 +398,6 @@
             }, 500);
         });
 
-        // Haversine helper
         function haversineKm(lat1, lng1, lat2, lng2) {
             const R = 6371;
             const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -406,7 +406,6 @@
             return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
         }
 
-        // Find the closest available approved driver
         async function findNearestDriver() {
             if (!pickupCoords) return;
             document.getElementById('driverApproachRow').classList.remove('hidden');
@@ -537,7 +536,6 @@
         document.getElementById('landmarkInput').addEventListener('input', checkFormStatus);
         document.getElementById('receiverPhone').addEventListener('input', checkFormStatus);
 
-        // 🚀 Fallback: halve the driver-approach cost and broadcast to all
         async function enableFallbackPricingForOrder(orderId) {
             if (fallbackApplied) return;
             fallbackApplied = true;
@@ -650,7 +648,10 @@
                 if (fallbackCountdownInterval) clearInterval(fallbackCountdownInterval);
 
                 const { error } = await db.from('orders').update({ 
-                    status: 'client_cancelled', driver_lat: null, driver_lng: null, driver_name: null, driver_phone: null
+                    status: 'client_cancelled',
+                    cancelled_at: new Date().toISOString(),
+                    cancelled_by: 'client',
+                    driver_lat: null, driver_lng: null, driver_name: null, driver_phone: null
                 }).eq('id', currentTrackingOrderId);
 
                 if (error) { alert("Cancel failed: " + error.message); return; }
@@ -743,6 +744,11 @@
 
                         if (updated.status === 'client_cancelled') {
                             alert("This delivery was cancelled."); location.reload();
+                        }
+
+                        if (updated.status === 'driver_cancelled') {
+                            alert("⚠️ The driver cancelled this delivery. It will be reassigned to another driver.");
+                            location.reload();
                         }
                     }).subscribe();
             });

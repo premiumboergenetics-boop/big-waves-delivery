@@ -6,6 +6,7 @@
     <title>Driver Portal | Big Waves</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./config.js"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
@@ -16,13 +17,13 @@
 </head>
 <body class="bg-darkBg text-gray-200 min-h-screen flex flex-col">
 
-    <header class="bg-darkCard p-4 shadow-lg flex justify-between items-center border-b border-gray-700 sticky top-0 z-50">
+    <header class="bg-gray-800 p-4 shadow-lg flex justify-between items-center border-b border-gray-700 sticky top-0 z-50">
         <div class="flex items-center gap-3">
-            <img src="./images/logo.jpg" alt="Big Waves Logo" class="h-10 w-auto rounded-xl shadow-lg shadow-brandTeal/30 bg-white object-contain">
+            <img id="navLogo" alt="Big Waves Logo" class="h-10 w-auto rounded-xl shadow-lg shadow-brandTeal/30 bg-white object-contain">
             <div><h1 class="text-lg font-black text-white tracking-tighter leading-none">BIG WAVES</h1><p class="text-[10px] text-brandTeal font-bold tracking-widest uppercase mt-1">Driver Portal</p></div>
         </div>
         <div class="flex gap-3">
-            <a href="index.html" class="text-xs bg-gray-800 hover:bg-gray-700 border border-gray-600 px-4 py-2 rounded-lg text-white font-semibold transition">Client App</a>
+            <a href="index.html" class="text-xs bg-gray-700 hover:bg-gray-600 border border-gray-600 px-4 py-2 rounded-lg text-white font-semibold transition">Client App</a>
             <button id="logoutBtn" class="hidden text-xs bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg text-white font-bold transition">Logout</button>
         </div>
     </header>
@@ -98,6 +99,8 @@
         const SUPABASE_URL = 'https://otdzobqcqiaujldhdnfw.supabase.co'; 
         const SUPABASE_ANON_KEY = 'sb_publishable_8wr6hRZobbbHkQMsI75y8w_7uVmkND1'; 
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        document.getElementById('navLogo').src = SITE_CONFIG.images.logo;
 
         let currentDriver = null;
         let globalTrackingChannel = null;
@@ -335,7 +338,7 @@
                     document.getElementById('requestsContainer').classList.remove('hidden');
                     document.getElementById('driverTabs').classList.remove('hidden');
                     
-                    startIdleLocationBroadcast(); // Start broadcasting location while online
+                    startIdleLocationBroadcast();
                     listenForOrders();
                     playPing();
                 } else {
@@ -347,12 +350,11 @@
                     document.getElementById('driverTabs').classList.add('hidden');
                     document.getElementById('offlineMsg').classList.remove('hidden');
                     
-                    if (idleLocationInterval) clearInterval(idleLocationInterval); // Stop broadcasting location
+                    if (idleLocationInterval) clearInterval(idleLocationInterval);
                 }
             });
         }
 
-        // 🚀 BROADCAST LOCATION WHILE ONLINE (Even if no active order)
         function startIdleLocationBroadcast() {
             if ("geolocation" in navigator) {
                 navigator.geolocation.getCurrentPosition(async (pos) => {
@@ -362,9 +364,8 @@
                     }).eq('id', currentDriver.id);
                 });
 
-                // Update every 30 seconds
                 idleLocationInterval = setInterval(() => {
-                    if (!currentActiveOrderId) { // Only update idle location if not on an active delivery
+                    if (!currentActiveOrderId) {
                         navigator.geolocation.getCurrentPosition(async (pos) => {
                             await db.from('drivers').update({ 
                                 current_lat: pos.coords.latitude, 
@@ -379,7 +380,6 @@
         function listenForOrders() {
             fetchPendingOrders();
             
-            // Real-time ping when a new order is inserted OR updated
             db.channel('custom-insert-channel')
             .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, payload => {
                 if(payload.new.status === 'pending') {
@@ -388,7 +388,6 @@
                 }
             })
             .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, payload => {
-                // If an order was reassigned and becomes pending again
                 if(payload.new.status === 'pending') {
                     playPing();
                     addOrderToUI(payload.new);
@@ -400,7 +399,6 @@
         async function fetchPendingOrders() {
             if (currentActiveOrderId) return;
             
-            // Fetch pending orders where the 'target_driver_phone' matches this driver's phone OR is null (broadcast to all)
             const { data } = await db.from('orders')
                 .select('*')
                 .eq('status', 'pending')
@@ -428,7 +426,7 @@
             const { data, error } = await db.from('orders')
                 .select('*')
                 .eq('driver_phone', currentDriver.phone)
-                .in('status', ['accepted', 'delivered', 'client_cancelled'])
+                .in('status', ['accepted', 'delivered', 'client_cancelled', 'driver_cancelled'])
                 .order('created_at', { ascending: false });
             
             const container = document.getElementById('historyContainer');
@@ -445,7 +443,9 @@
                 } else if (order.status === 'delivered') {
                     badge = '<span class="text-green-500 text-xs font-bold">Delivered</span>';
                 } else if (order.status === 'client_cancelled') {
-                    badge = '<span class="text-red-500 text-xs font-bold">Cancelled</span>';
+                    badge = '<span class="text-red-500 text-xs font-bold">Cancelled (Client)</span>';
+                } else if (order.status === 'driver_cancelled') {
+                    badge = '<span class="text-orange-500 text-xs font-bold">Cancelled (You)</span>';
                 }
                 
                 container.innerHTML += `
@@ -543,33 +543,44 @@
             alert("Delivery Complete!"); location.reload();
         }
 
+        // 🚀 Driver cancel — writes driver_cancelled so admin sees it, then re-broadcasts to pool
         async function cancelRequestById(orderId) {
-            if (confirm("Cancel? This order will be reassigned to other drivers.")) {
-                const { error } = await db.from('orders').update({ 
-                    status: 'pending', 
-                    driver_name: null, 
-                    driver_phone: null,
-                    accepted_at: null,
-                    driver_lat: null,
-                    driver_lng: null
-                }).eq('id', orderId).eq('driver_phone', currentDriver.phone);
+            if (!confirm("Cancel this delivery? The admin will be notified and the order will be reassigned to other drivers.")) return;
 
-                if (error) { alert("Cancel failed: " + error.message); return; }
+            // Step 1: mark as driver_cancelled so admin sees the cancel event
+            const { error } = await db.from('orders').update({ 
+                status: 'driver_cancelled',
+                cancelled_at: new Date().toISOString(),
+                cancelled_by: 'driver',
+                driver_name: null, 
+                driver_phone: null,
+                accepted_at: null,
+                driver_lat: null,
+                driver_lng: null
+            }).eq('id', orderId).eq('driver_phone', currentDriver.phone);
 
-                if (currentActiveOrderId == orderId) {
-                    localStorage.removeItem('bw_active_order');
-                    currentActiveOrderId = null;
-                    
-                    document.getElementById('activeDelivery').classList.add('hidden');
-                    document.getElementById('activeDelivery').innerHTML = '';
-                    document.getElementById('requestsContainer').classList.remove('hidden');
-                    document.getElementById('driverTabs').classList.remove('hidden');
-                    document.getElementById('requestsContainer').innerHTML = '';
-                    if (isOnline) fetchPendingOrders();
-                }
+            if (error) { alert("Cancel failed: " + error.message); return; }
+
+            // Step 2: put it back in the pool (broadcast to all)
+            await db.from('orders').update({ 
+                status: 'pending',
+                target_driver_phone: null,
+                fallback_broadcast: true
+            }).eq('id', orderId);
+
+            if (currentActiveOrderId == orderId) {
+                localStorage.removeItem('bw_active_order');
+                currentActiveOrderId = null;
                 
-                loadDriverHistory();
+                document.getElementById('activeDelivery').classList.add('hidden');
+                document.getElementById('activeDelivery').innerHTML = '';
+                document.getElementById('requestsContainer').classList.remove('hidden');
+                document.getElementById('driverTabs').classList.remove('hidden');
+                document.getElementById('requestsContainer').innerHTML = '';
+                if (isOnline) fetchPendingOrders();
             }
+            
+            loadDriverHistory();
         }
     </script>
 </body>
