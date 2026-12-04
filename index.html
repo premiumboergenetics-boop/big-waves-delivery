@@ -3,341 +3,552 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard | Big Waves</title>
+    <title>BIG WAVES Delivery | Fast & Reliable</title>
+    
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+    
     <script>
-        tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
+        tailwind.config = { theme: { extend: { colors: { brandTeal: '#0ea5e9', brandNavy: '#0f172a', brandOrange: '#f97316', brandLight: '#f8fafc' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
     </script>
-    <style> 
-        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
-        #globalMap { height: 100%; width: 100%; border-radius: 0.5rem; z-index: 1; }
-        .driver-dot { background: #0ea5e9; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 10px rgba(14,165,233,0.8); }
-        .order-dot { background: #f97316; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 10px rgba(249,115,22,0.8); }
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        #map { height: 280px; width: 100%; border-radius: 0.75rem; z-index: 10; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        #trackMap { height: 350px; width: 100%; border-radius: 0.75rem; z-index: 10; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .pulsing-dot { width: 24px; height: 24px; background: #0ea5e9; border: 4px solid white; border-radius: 50%; box-shadow: 0 0 15px rgba(14, 165, 233, 0.8); animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.7); } 70% { box-shadow: 0 0 0 20px rgba(14, 165, 233, 0); } 100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0); } }
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
     </style>
 </head>
-<body class="text-gray-800 h-screen flex flex-col overflow-hidden">
+<body class="bg-brandLight text-gray-800 h-screen flex flex-col">
 
-    <div id="adminLoginScreen" class="fixed inset-0 bg-gray-900 flex items-center justify-center z-[100]">
-        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm text-center">
-            <img src="./images/logo.jpg" alt="Logo" class="h-16 mx-auto mb-4 rounded-xl shadow-md">
-            <h1 class="text-2xl font-black text-gray-800 mb-6">Admin Login</h1>
-            <form id="adminLoginForm" class="space-y-4">
-                <div>
-                    <input type="password" id="adminPassword" required placeholder="Enter Admin Password" class="w-full bg-gray-50 border border-gray-300 rounded-xl p-4 text-center font-bold tracking-widest focus:ring-2 focus:ring-brandTeal outline-none">
-                </div>
-                <button type="submit" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-black py-3.5 rounded-xl transition shadow-lg">Login</button>
-                <p id="adminLoginError" class="text-red-500 text-sm font-bold mt-2 hidden">Incorrect password. Try again.</p>
+    <header class="bg-brandNavy text-white shadow-lg sticky top-0 z-50 w-full">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer shrink-0" onclick="window.location.href='index.html'">
+                <img src="./images/logo.jpg" alt="Big Waves Logo" class="h-10 w-10 rounded-xl shadow-lg shadow-brandTeal/30 bg-white object-cover">
+                <div><h1 class="text-xl font-black tracking-tighter leading-none">BIG WAVES</h1><p class="text-[10px] text-brandTeal font-bold tracking-widest leading-none mt-1 uppercase">Delivery</p></div>
+            </div>
+            
+            <nav class="hidden md:flex gap-6 text-sm font-semibold text-gray-300 items-center">
+                <a href="index.html" id="nav-book" class="hover:text-white transition">Book Delivery</a>
+                <a href="#" onclick="showPublicTracking()" id="nav-track" class="hover:text-white transition">Track Delivery</a>
+                <a href="about.html" class="hover:text-white transition">About Us</a>
+                <a href="contact.html" class="hover:text-white transition">Contact</a>
+                <a href="driver.html" class="hover:text-white transition">Driver Portal</a>
+                <a href="admin.html" class="hover:text-white transition">Admin</a>
+            </nav>
+
+            <div class="flex items-center gap-3 shrink-0">
+                <button id="logoutBtn" class="hidden text-xs bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg font-bold transition">Logout</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 w-full flex flex-col items-center pb-32 overflow-y-auto">
+
+        <div id="publicTrackingScreen" class="hidden w-full max-w-md mt-12 p-8 bg-white rounded-2xl shadow-xl border border-gray-100">
+            <h2 class="text-2xl font-black text-brandNavy mb-2 text-center">Track Your Delivery</h2>
+            <p class="text-gray-500 text-sm text-center mb-6">Enter the tracking code provided when you booked.</p>
+            <form id="trackForm" class="space-y-4">
+                <input type="text" id="trackingInput" required placeholder="e.g. BW-84920" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-center text-lg font-black tracking-widest focus:ring-2 focus:ring-brandTeal outline-none uppercase">
+                <button type="submit" class="w-full bg-brandNavy text-white font-bold py-3.5 rounded-xl hover:bg-gray-900 transition">Find Delivery</button>
+                <p id="trackError" class="text-red-500 text-center text-sm font-bold hidden">Delivery not found. Check the code.</p>
             </form>
         </div>
-    </div>
 
-    <div id="adminDashboard" class="hidden h-full flex flex-col">
-        <header class="bg-gray-800 text-white p-4 shadow-lg flex justify-between items-center z-50">
-            <div class="flex items-center gap-4">
-                <img src="./images/logo.jpg" alt="Big Waves Logo" class="h-10 w-auto rounded-lg bg-white object-contain">
-                <div><h1 class="text-xl font-black tracking-tight leading-none">BIG WAVES <span class="text-gray-400 font-normal">Admin</span></h1></div>
+        <div id="authScreen" class="w-full max-w-md mt-12 p-8 bg-white rounded-2xl shadow-xl border border-gray-100">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-black text-brandNavy mb-2">Welcome Back</h2>
+                <p class="text-gray-500 text-sm">Login or create an account to start sending packages.</p>
             </div>
-            <div class="flex gap-3">
-                <a href="index.html" class="text-sm bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg font-bold transition">Client App</a>
-                <a href="driver.html" class="text-sm bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg font-bold transition">Driver App</a>
-                <button onclick="logoutAdmin()" class="text-sm bg-red-600 hover:bg-red-500 px-4 py-2 rounded-lg font-bold transition">Logout</button>
-            </div>
-        </header>
-
-        <main class="flex-1 flex overflow-hidden">
-            <aside class="w-64 bg-white border-r border-gray-200 p-4 shadow-sm z-10 flex flex-col gap-2">
-                <button onclick="switchTab('orders')" id="nav-orders" class="w-full text-left px-4 py-3 rounded-lg font-bold bg-gray-100 text-gray-800 transition">📦 Live Orders</button>
-                <button onclick="switchTab('map')" id="nav-map" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">🗺️ Live Map</button>
-                <button onclick="switchTab('drivers')" id="nav-drivers" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition flex justify-between items-center">🏍️ Driver Apps <span id="badgeDrivers" class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span></button>
-                <button onclick="switchTab('resets')" id="nav-resets" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">🔑 Driver Password Resets</button>
-                <button onclick="switchTab('settings')" id="nav-settings" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">⚙️ App Settings</button>
-            </aside>
-
-            <section class="flex-1 p-6 overflow-y-auto relative">
-                
-                <div id="tab-orders" class="block h-full">
-                    <h2 class="text-2xl font-black text-gray-800 mb-6">Live Orders</h2>
-                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                        <table class="w-full text-left text-sm whitespace-nowrap">
-                            <thead class="bg-gray-50 border-b text-xs font-bold text-gray-500 uppercase">
-                                <tr><th class="p-4">Ref</th><th class="p-4">Status</th><th class="p-4">Timeline</th><th class="p-4">Price</th><th class="p-4">Action</th></tr>
-                            </thead>
-                            <tbody id="ordersBody" class="divide-y divide-gray-200"></tbody>
-                        </table>
-                    </div>
+            <form id="loginForm" class="space-y-4">
+                <!-- Signup Fields (Hidden by default) -->
+                <div id="signupFields" class="space-y-4 hidden border-b border-gray-100 pb-4 mb-4">
+                    <div><label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Full Name</label><input type="text" id="regName" placeholder="John Doe" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
+                    <div><label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Phone Number</label><input type="tel" id="regPhone" placeholder="6XX XX XX XX" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
+                    <div><label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Home Address</label><input type="text" id="regAddress" placeholder="e.g. Bonapriso, Douala" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
                 </div>
 
-                <div id="tab-map" class="hidden h-full flex flex-col">
-                    <h2 class="text-2xl font-black text-gray-800 mb-6">Global Live Map</h2>
-                    <div class="flex-1 bg-white rounded-xl shadow-sm border border-gray-200 p-2 relative overflow-hidden">
-                        <div id="globalMap"></div>
-                        <div class="absolute top-6 right-6 bg-white p-4 rounded-lg shadow-lg z-[400] border border-gray-200">
-                            <h3 class="font-bold text-sm mb-2 text-gray-800">Map Legend</h3>
-                            <div class="flex items-center gap-2 text-xs mb-1"><div class="w-3 h-3 rounded-full bg-brandTeal"></div> Active Drivers</div>
-                            <div class="flex items-center gap-2 text-xs"><div class="w-3 h-3 rounded-full bg-brandOrange"></div> Pending Drops</div>
+                <div><label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Email Address</label><input type="email" id="loginEmail" required placeholder="you@example.com" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
+                <div><label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Password</label><input type="password" id="loginPassword" required placeholder="••••••••" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
+                
+                <div class="flex justify-end mt-1">
+                    <button type="button" onclick="forgotPassword()" class="text-xs text-brandTeal font-bold hover:underline">Forgot Password?</button>
+                </div>
+
+                <div class="flex items-start gap-3 mt-2"><input type="checkbox" id="termsCheck" required class="mt-1 w-5 h-5 text-brandTeal border-gray-300 rounded focus:ring-brandTeal cursor-pointer"><label for="termsCheck" class="text-xs text-gray-500 leading-tight cursor-pointer">I agree to the Terms & Conditions.</label></div>
+                <div class="flex gap-3 pt-2"><button type="button" id="signupBtn" onclick="toggleAuthMode(true)" class="flex-1 bg-white border-2 border-gray-200 text-gray-700 font-bold py-3 rounded-xl hover:bg-gray-50 transition">Sign Up</button><button type="submit" id="loginBtn" class="flex-1 bg-brandTeal text-white font-bold py-3 rounded-xl hover:bg-sky-500 shadow-lg transition">Log In</button></div>
+                <p id="authMessage" class="text-center text-sm font-bold mt-2 hidden"></p>
+            </form>
+        </div>
+
+        <div id="appScreen" class="hidden w-full max-w-6xl px-4 py-8 flex flex-col md:flex-row gap-8">
+            <div class="hidden md:flex flex-col w-1/3 gap-6">
+                <div class="rounded-2xl overflow-hidden shadow-lg h-64 relative group">
+                    <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Delivery Bike" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-6"><div><p class="text-white font-black text-xl">Fast. Secure. Reliable.</p><p class="text-gray-300 text-xs">Delivering across Cameroon.</p></div></div>
+                </div>
+                <div class="bg-gradient-to-br from-brandNavy to-gray-900 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 text-6xl opacity-20">🚀</div>
+                    <h3 class="font-bold text-lg mb-1">Need it there in 30 mins?</h3><p class="text-xs text-gray-400 mb-4">Our express drivers are ready.</p><span class="text-xs font-bold bg-brandOrange text-white px-3 py-1.5 rounded-full">Express Delivery</span>
+                </div>
+            </div>
+
+            <div class="w-full md:w-2/3 flex flex-col gap-6">
+                <div id="bookingScreen" class="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8">
+                    <h2 class="text-2xl font-black text-brandNavy mb-6">Book a Delivery</h2>
+                    <div id="map" class="mb-6"></div>
+                    
+                    <div class="space-y-4 relative z-20">
+                        <div class="flex items-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                            <div class="w-4 h-4 bg-brandTeal rounded-full ring-4 ring-teal-100 shrink-0"></div>
+                            <div class="flex-1"><p class="text-[10px] font-bold text-gray-400 uppercase mb-1">Pickup Location</p><input type="text" id="pickupInput" placeholder="Detecting actual GPS..." disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none"></div>
+                        </div>
+                        <div class="relative">
+                            <div class="flex items-center gap-4 bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition">
+                                <div class="w-4 h-4 bg-brandOrange rounded-full ring-4 ring-orange-100 shrink-0"></div>
+                                <div class="flex-1"><p class="text-[10px] font-bold text-gray-400 uppercase mb-1">Drop-off Location</p><input type="text" id="dropoffInput" placeholder="Search area or tap map..." autocomplete="off" disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none disabled:opacity-50"></div>
+                            </div>
+                            <ul id="searchResults" class="absolute left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-56 overflow-y-auto hidden z-50"></ul>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition"><p class="text-[10px] font-bold text-gray-400 uppercase mb-1">Landmark (Optional)</p><input type="text" id="landmarkInput" placeholder="e.g. Next to Total" disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none disabled:opacity-50"></div>
+                            <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition"><p class="text-[10px] font-bold text-gray-400 uppercase mb-1">Receiver Phone</p><input type="tel" id="receiverPhone" placeholder="6XX XX XX XX" disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none disabled:opacity-50"></div>
                         </div>
                     </div>
+
+                    <div id="summaryCard" class="mt-6 bg-gray-50 rounded-xl p-5 border border-gray-200 hidden">
+                        <div class="flex justify-between text-sm mb-2 text-gray-600"><span>Base Fare</span><span class="font-bold text-gray-900">500 FCFA</span></div>
+                        <div class="flex justify-between text-sm mb-2 text-gray-600"><span>Distance & Time</span><span id="distanceTimeText" class="font-bold text-gray-900">-- km / -- min</span></div>
+                        <div class="flex justify-between text-sm mb-2 text-gray-600"><span>Fuel Surcharge</span><span class="font-bold text-gray-900">12%</span></div>
+                        <div class="flex justify-between items-center mt-4 pt-4 border-t border-gray-300"><span class="font-black text-gray-800 text-lg">Total Price</span><span id="priceText" class="text-3xl font-black text-brandNavy">-- FCFA</span></div>
+                    </div>
                 </div>
 
-                <div id="tab-drivers" class="hidden">
-                    <h2 class="text-2xl font-black text-gray-800 mb-6">Driver Applications</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="driversGrid"></div>
-                </div>
-
-                <div id="tab-resets" class="hidden max-w-2xl">
-                    <h2 class="text-2xl font-black text-gray-800 mb-6">Driver Password Resets</h2>
-                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-8">
-                        <h3 class="font-black text-gray-800 mb-4 border-b pb-2">🏍️ Reset Driver Password</h3>
-                        <div class="space-y-4">
-                            <div>
-                                <label class="block text-xs font-bold text-gray-600 mb-1">Search Driver by Phone or ID</label>
-                                <input type="text" id="searchDriverReset" placeholder="e.g. 671236235 or BW-12345" class="w-full border rounded-lg p-3 text-sm font-bold outline-none focus:border-gray-800">
-                            </div>
-                            <div id="driverResetResult" class="hidden bg-gray-50 p-4 rounded-lg border border-gray-200">
-                                <p class="text-sm font-bold text-gray-800 mb-2">Driver Found: <span id="resetDriverName" class="text-brandTeal"></span></p>
-                                <label class="block text-xs font-bold text-gray-600 mb-1">New Password</label>
-                                <div class="flex gap-2">
-                                    <input type="text" id="newDriverPassword" placeholder="Enter new password" class="flex-1 border rounded-lg p-2 text-sm font-bold outline-none">
-                                    <button onclick="saveDriverPassword()" class="bg-gray-800 text-white font-bold px-6 rounded-lg text-sm hover:bg-gray-900 transition">Save</button>
+                <div id="trackingScreen" class="hidden bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <h2 class="text-2xl font-black text-brandNavy">Live Tracking</h2>
+                            <p class="text-sm text-gray-500">Ref: <span id="displayTrackingRef" class="font-bold text-brandTeal">---</span></p>
+                        </div>
+                        <span id="trackingStatusBadge" class="bg-orange-100 text-orange-600 text-xs px-4 py-2 rounded-full font-bold animate-pulse">Searching for Driver...</span>
+                    </div>
+                    
+                    <div id="trackMap" class="mb-6" style="height: 350px; width: 100%;"></div>
+                    
+                    <div id="driverInfoBox" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-5 mb-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-3">
+                                <img id="driverPhoto" src="" alt="Driver" class="w-12 h-12 rounded-full object-cover border-2 border-brandTeal">
+                                <div>
+                                    <p class="text-xs text-gray-500 font-bold uppercase">Your Driver</p>
+                                    <p class="font-black text-gray-800 text-lg" id="driverNameText">Driver Name</p>
                                 </div>
                             </div>
-                            <p id="driverResetError" class="text-red-500 text-xs font-bold hidden">Driver not found.</p>
+                            <a id="driverCallBtn" href="#" class="bg-brandTeal text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-brandTeal/30 hover:bg-sky-500 transition flex items-center gap-2">📞 Call</a>
                         </div>
+                        <a id="clientGoogleMapsBtn" href="#" target="_blank" class="w-full bg-white text-brandNavy font-bold py-3 rounded-xl border-2 border-gray-200 hover:border-gray-300 transition text-center flex items-center justify-center gap-2 shadow-sm"><span>📍</span> Track on Google Maps</a>
                     </div>
-                </div>
 
-                <div id="tab-settings" class="hidden max-w-xl">
-                    <h2 class="text-2xl font-black text-gray-800 mb-6">App Settings</h2>
-                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-8">
-                        <h3 class="font-black text-gray-800 mb-4 border-b pb-2">Pricing Settings</h3>
-                        <div class="grid grid-cols-2 gap-4">
-                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Base Fare (FCFA)</label><input type="number" id="setBase" class="w-full border rounded-lg p-2 text-sm font-bold"></div>
-                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Price per KM</label><input type="number" id="setKm" class="w-full border rounded-lg p-2 text-sm font-bold"></div>
-                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Price per Min</label><input type="number" id="setMin" class="w-full border rounded-lg p-2 text-sm font-bold"></div>
-                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Fuel Surcharge (0.12)</label><input type="number" step="0.01" id="setFuel" class="w-full border rounded-lg p-2 text-sm font-bold"></div>
-                        </div>
-                        <button onclick="savePricing()" class="mt-4 bg-gray-800 hover:bg-gray-900 text-white font-bold py-2 px-6 rounded-lg text-sm transition">Save Pricing</button>
+                    <div id="clientCancelDiv" class="mb-4">
+                        <button onclick="clientCancelOrder()" class="w-full bg-red-100 text-red-600 font-bold py-3 rounded-xl hover:bg-red-200 transition text-sm">Cancel Delivery</button>
                     </div>
-                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-                        <h3 class="font-black text-gray-800 mb-4 border-b pb-2">Contact Details</h3>
-                        <div class="space-y-4">
-                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Support Phone</label><input type="text" id="setPhone" class="w-full border rounded-lg p-2 text-sm font-bold"></div>
-                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Support Email</label><input type="text" id="setEmail" class="w-full border rounded-lg p-2 text-sm font-bold"></div>
-                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Office Address</label><input type="text" id="setAddress" class="w-full border rounded-lg p-2 text-sm font-bold"></div>
-                        </div>
-                        <button onclick="saveContact()" class="mt-4 bg-gray-800 hover:bg-gray-900 text-white font-bold py-2 px-6 rounded-lg text-sm transition">Save Contacts</button>
-                    </div>
+
+                    <button onclick="location.reload()" class="w-full bg-gray-100 text-gray-600 font-bold py-4 rounded-xl hover:bg-gray-200 transition">Book Another Delivery</button>
                 </div>
-            </section>
-        </main>
+            </div>
+        </div>
+    </main>
+
+    <div id="actionBar" class="hidden fixed bottom-0 left-0 right-0 glass-panel border-t border-gray-200 p-4 shadow-[0_-10px_20px_-10px_rgba(0,0,0,0.1)] z-50">
+        <div class="max-w-3xl mx-auto"><button id="bookBtn" disabled class="w-full bg-gray-300 text-gray-500 font-black text-lg py-4 rounded-xl cursor-not-allowed transition-all">Waiting for GPS Location...</button></div>
     </div>
 
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
         const SUPABASE_URL = 'https://otdzobqcqiaujldhdnfw.supabase.co'; 
         const SUPABASE_ANON_KEY = 'sb_publishable_8wr6hRZobbbHkQMsI75y8w_7uVmkND1'; 
+        const GEOAPIFY_API_KEY = '63c0f2a51d984f7385414b0e4b46a2f1'; 
+        
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        
+        let currentUserEmail = "", pickupCoords = null, dropoffCoords = null;
+        let map, pickupMarker, dropoffMarker, trackMap, trackDropoffMarker, trackDriverMarker;
+        let activeTrackingChannel = null;
+        let currentTrackingOrderId = null;
+        let isSignupMode = false;
 
-        const ADMIN_PASSWORD = 'BigWaves2026!'; 
-
-        function checkAuth() {
-            if (sessionStorage.getItem('bw_admin_logged_in') === 'true') {
-                document.getElementById('adminLoginScreen').classList.add('hidden');
-                document.getElementById('adminDashboard').classList.remove('hidden');
-                fetchOrders();
-                fetchDrivers();
-            } else {
-                document.getElementById('adminLoginScreen').classList.remove('hidden');
-                document.getElementById('adminDashboard').classList.add('hidden');
-            }
+        function hideAllScreens() {
+            document.getElementById('publicTrackingScreen').classList.add('hidden');
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('appScreen').classList.add('hidden');
+            document.getElementById('actionBar').classList.add('hidden');
         }
 
-        document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const pass = document.getElementById('adminPassword').value;
-            if (pass === ADMIN_PASSWORD) {
-                sessionStorage.setItem('bw_admin_logged_in', 'true');
-                document.getElementById('adminLoginError').classList.add('hidden');
-                checkAuth();
+        function showPublicTracking() {
+            hideAllScreens();
+            document.getElementById('publicTrackingScreen').classList.remove('hidden');
+        }
+
+        async function checkUser() {
+            const { data: { session } } = await db.auth.getSession();
+            if (session) { currentUserEmail = session.user.email; showAppScreen(); }
+            else { hideAllScreens(); document.getElementById('authScreen').classList.remove('hidden'); }
+        }
+        checkUser();
+
+        function toggleAuthMode(signup) {
+            isSignupMode = signup;
+            const signupFields = document.getElementById('signupFields');
+            const loginBtn = document.getElementById('loginBtn');
+            const signupBtn = document.getElementById('signupBtn');
+
+            if (signup) {
+                signupFields.classList.remove('hidden');
+                document.getElementById('regName').required = true;
+                document.getElementById('regPhone').required = true;
+                document.getElementById('regAddress').required = true;
+                loginBtn.innerText = "Create Account";
+                signupBtn.innerText = "Cancel";
+                signupBtn.onclick = () => toggleAuthMode(false);
             } else {
-                document.getElementById('adminLoginError').classList.remove('hidden');
+                signupFields.classList.add('hidden');
+                document.getElementById('regName').required = false;
+                document.getElementById('regPhone').required = false;
+                document.getElementById('regAddress').required = false;
+                loginBtn.innerText = "Log In";
+                signupBtn.innerText = "Sign Up";
+                signupBtn.onclick = () => toggleAuthMode(true);
+            }
+            document.getElementById('authMessage').classList.add('hidden');
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('loginBtn');
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const msg = document.getElementById('authMessage');
+
+            if (!document.getElementById('termsCheck').checked) return showMessage("Please agree to the Terms.", "text-red-500");
+
+            btn.disabled = true;
+            btn.innerText = isSignupMode ? "Checking details..." : "Logging in...";
+
+            if (isSignupMode) {
+                const name = document.getElementById('regName').value;
+                const phone = document.getElementById('regPhone').value;
+                const address = document.getElementById('regAddress').value;
+
+                // 1. Check if phone number already exists
+                const { data: existingPhone } = await db.from('clients').select('phone').eq('phone', phone).single();
+                if (existingPhone) {
+                    btn.disabled = false;
+                    btn.innerText = "Create Account";
+                    return showMessage("This phone number is already registered. Please log in.", "text-red-500");
+                }
+
+                // 2. Sign up with Auth
+                const { data: authData, error: authError } = await db.auth.signUp({ email, password });
+                
+                if (authError) {
+                    btn.disabled = false;
+                    btn.innerText = "Create Account";
+                    return showMessage(authError.message, "text-red-500");
+                }
+
+                // 3. Create Client Profile
+                if (authData.user) {
+                    const { error: profileError } = await db.from('clients').insert([{
+                        id: authData.user.id,
+                        full_name: name,
+                        phone: phone,
+                        address: address
+                    }]);
+
+                    if (profileError) {
+                        btn.disabled = false;
+                        btn.innerText = "Create Account";
+                        return showMessage("Profile creation failed: " + profileError.message, "text-red-500");
+                    }
+                }
+
+                // 4. Automatically Log them in
+                const { data: loginData } = await db.auth.signInWithPassword({ email, password });
+                if (loginData) {
+                    currentUserEmail = loginData.user.email;
+                    showAppScreen();
+                }
+            } else {
+                // Normal Login
+                const { data, error } = await db.auth.signInWithPassword({ email, password });
+                if (error) {
+                    btn.disabled = false;
+                    btn.innerText = "Log In";
+                    showMessage(error.message, "text-red-500");
+                } else { 
+                    currentUserEmail = data.user.email; 
+                    showAppScreen(); 
+                }
             }
         });
 
-        function logoutAdmin() {
-            sessionStorage.removeItem('bw_admin_logged_in');
-            checkAuth();
+        document.getElementById('logoutBtn').addEventListener('click', async () => { await db.auth.signOut(); location.reload(); });
+        function showMessage(msg, color) { const el = document.getElementById('authMessage'); el.innerText = msg; el.className = `text-center text-sm font-bold mt-4 ${color}`; el.classList.remove('hidden'); }
+
+        async function forgotPassword() {
+            const email = document.getElementById('loginEmail').value.trim();
+            if (!email) return showMessage("Please type your email address first, then click Forgot Password.", "text-orange-500");
+
+            showMessage("Sending reset link...", "text-blue-500");
+            const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/index.html' });
+
+            if (error) showMessage(error.message, "text-red-500");
+            else showMessage(`Success! A password reset link has been sent to ${email}. Please check your inbox.`, "text-green-500");
+        }
+        
+        function showAppScreen() { 
+            hideAllScreens();
+            document.getElementById('appScreen').classList.remove('hidden'); 
+            document.getElementById('appScreen').classList.add('flex'); 
+            document.getElementById('actionBar').classList.remove('hidden'); 
+            document.getElementById('logoutBtn').classList.remove('hidden'); 
+            if(!map) initMap(); 
         }
 
-        checkAuth();
+        function initMap() {
+            map = L.map('map').setView([4.0511, 9.7679], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png').addTo(map);
 
-        let mapInstance = null;
-        let driverMarkers = {}, orderMarkers = {};
-
-        function switchTab(tab) {
-            ['orders', 'map', 'drivers', 'resets', 'settings'].forEach(t => {
-                document.getElementById(`tab-${t}`).classList.add('hidden');
-                document.getElementById(`nav-${t}`).className = "w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition";
-            });
-            document.getElementById(`tab-${tab}`).classList.remove('hidden');
-            document.getElementById(`nav-${tab}`).className = "w-full text-left px-4 py-3 rounded-lg font-bold bg-gray-100 text-gray-800 transition";
-            
-            if (tab === 'orders') fetchOrders();
-            if (tab === 'drivers') fetchDrivers();
-            if (tab === 'settings') loadSettings();
-            if (tab === 'map') {
-                if (!mapInstance) {
-                    mapInstance = L.map('globalMap').setView([4.0511, 9.7679], 13);
-                    L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png').addTo(mapInstance);
-                    fetchOrders(); 
-                } else {
-                    mapInstance.invalidateSize();
-                }
-            }
-        }
-
-        async function fetchOrders() {
-            const { data } = await db.from('orders').select('*').order('created_at', { ascending: false });
-            if(!data) return;
-            
-            const tbody = document.getElementById('ordersBody');
-            tbody.innerHTML = '';
-            data.forEach(order => {
-                let statusBadge = order.status === 'pending' ? '<span class="text-orange-500 font-bold">Pending</span>' : (order.status === 'accepted' ? '<span class="text-blue-500 font-bold">In Transit</span>' : (order.status === 'delivered' ? '<span class="text-green-500 font-bold">Delivered</span>' : '<span class="text-red-500 font-bold">Cancelled</span>'));
-                let timeline = `<div class="text-xs text-gray-500">Created: ${new Date(order.created_at).toLocaleTimeString()}</div>`;
-                if(order.accepted_at) timeline += `<div class="text-xs text-blue-500 font-bold">Picked: ${new Date(order.accepted_at).toLocaleTimeString()}</div>`;
-                if(order.delivered_at) timeline += `<div class="text-xs text-green-500 font-bold">Drop: ${new Date(order.delivered_at).toLocaleTimeString()}</div>`;
-                let action = order.status === 'pending' ? `<button onclick="cancelOrder(${order.id})" class="text-red-500 font-bold text-xs">Cancel</button>` : (order.status === 'accepted' ? `<button onclick="reassignOrder(${order.id})" class="text-orange-500 font-bold text-xs">Reassign</button>` : '');
-
-                tbody.innerHTML += `
-                    <tr class="hover:bg-gray-50">
-                        <td class="p-4 font-mono font-bold text-gray-700">${order.tracking_ref || '#BW-'+order.id}</td>
-                        <td class="p-4">${statusBadge}</td>
-                        <td class="p-4">${timeline}</td>
-                        <td class="p-4 font-black">${order.price_fcfa} FCFA</td>
-                        <td class="p-4">${action}</td>
-                    </tr>
-                `;
-            });
-
-            if (mapInstance) {
-                data.forEach(order => {
-                    if (order.status === 'accepted' && order.driver_lat && order.driver_lng) {
-                        const latLng = [order.driver_lat, order.driver_lng];
-                        if (!driverMarkers[order.id]) {
-                            const icon = L.divIcon({ className: 'custom-icon', html: '<div class="driver-dot"></div>', iconSize: [16, 16], iconAnchor: [8, 8] });
-                            driverMarkers[order.id] = L.marker(latLng, {icon}).addTo(mapInstance).bindPopup(`Driver: ${order.tracking_ref}`);
-                        } else { driverMarkers[order.id].setLatLng(latLng); }
-                    }
-                    if (order.status === 'pending' || order.status === 'accepted') {
-                        const latLng = [order.dropoff_lat, order.dropoff_lng];
-                        if (!orderMarkers[order.id]) {
-                            const icon = L.divIcon({ className: 'custom-icon', html: '<div class="order-dot"></div>', iconSize: [16, 16], iconAnchor: [8, 8] });
-                            orderMarkers[order.id] = L.marker(latLng, {icon}).addTo(mapInstance).bindPopup(`Drop: ${order.tracking_ref}`);
-                        } else { orderMarkers[order.id].setLatLng(latLng); }
-                    }
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition((pos) => {
+                    pickupCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                    map.setView([pickupCoords.lat, pickupCoords.lng], 16);
+                    if(pickupMarker) map.removeLayer(pickupMarker);
+                    pickupMarker = L.marker([pickupCoords.lat, pickupCoords.lng]).addTo(map);
+                    document.getElementById('pickupInput').value = "My Current Location (GPS)";
+                    
+                    const inputs = ['dropoffInput', 'landmarkInput', 'receiverPhone'];
+                    inputs.forEach(id => { document.getElementById(id).disabled = false; });
+                    map.on('click', function(e) { setDropoff(e.latlng.lat, e.latlng.lng, null); });
                 });
             }
         }
 
-        window.cancelOrder = async (id) => { if(confirm("Cancel?")) { await db.from('orders').update({ status: 'cancelled' }).eq('id', id); fetchOrders(); } }
-        window.reassignOrder = async (id) => { if(confirm("Reassign to pool?")) { await db.from('orders').update({ status: 'pending', driver_lat: null, driver_lng: null, driver_name: null, driver_phone: null, accepted_at: null }).eq('id', id); fetchOrders(); } }
-
-        async function fetchDrivers() {
-            const { data } = await db.from('drivers').select('*').order('created_at', { ascending: false });
-            const grid = document.getElementById('driversGrid');
-            grid.innerHTML = ''; if(!data) return;
-            let unapproved = 0;
-
-            data.forEach(driver => {
-                if (!driver.is_approved) unapproved++;
-                const badge = driver.is_approved ? `<span class="bg-green-100 text-green-700 text-xs font-bold px-2 py-1 rounded">Approved</span>` : `<span class="bg-red-100 text-red-700 text-xs font-bold px-2 py-1 rounded">Pending</span>`;
-                const btn = driver.is_approved ? `<button onclick="toggleDriver('${driver.id}', false)" class="w-full mt-4 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 rounded-lg transition">Revoke Access</button>` : `<button onclick="toggleDriver('${driver.id}', true)" class="w-full mt-4 bg-green-500 hover:bg-green-600 text-white font-bold py-2 rounded-lg transition shadow-md">Approve Driver</button>`;
-
-                grid.innerHTML += `
-                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5 flex flex-col">
-                        <div class="flex justify-between items-start mb-4"><div><h3 class="font-black text-lg text-gray-800">${driver.full_name}</h3><p class="text-xs text-gray-500 font-mono">${driver.driver_id_code}</p></div>${badge}</div>
-                        <div class="text-xs space-y-2 mb-4 text-gray-600">
-                            <p><span class="font-bold text-gray-800">Phone:</span> ${driver.phone}</p>
-                            <p><span class="font-bold text-gray-800">Email:</span> ${driver.email}</p>
-                        </div>
-                        <div class="mb-4"><p class="text-xs font-bold text-gray-500 mb-2">ID Documents</p><div class="flex gap-2"><a href="${driver.id_front_url}" target="_blank" class="flex-1 bg-gray-100 text-gray-600 text-center text-xs py-2 rounded border hover:bg-gray-200">View Front</a><a href="${driver.id_back_url}" target="_blank" class="flex-1 bg-gray-100 text-gray-600 text-center text-xs py-2 rounded border hover:bg-gray-200">View Back</a></div></div>
-                        <div class="mt-auto">${btn}</div>
-                    </div>`;
-            });
-            if (unapproved > 0) { document.getElementById('badgeDrivers').innerText = unapproved; document.getElementById('badgeDrivers').classList.remove('hidden'); } 
+        function setDropoff(lat, lng, addressName) {
+            dropoffCoords = { lat, lng };
+            if(dropoffMarker) map.removeLayer(dropoffMarker);
+            dropoffMarker = L.marker([lat, lng]).addTo(map);
+            document.getElementById('dropoffInput').value = addressName || `Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`;
+            calculatePrice();
         }
-        window.toggleDriver = async (id, status) => { await db.from('drivers').update({ is_approved: status }).eq('id', id); fetchDrivers(); }
 
-        let foundDriver = null;
-        document.getElementById('searchDriverReset').addEventListener('input', async function() {
-            const query = this.value.trim();
-            const resultBox = document.getElementById('driverResetResult');
-            const errorMsg = document.getElementById('driverResetError');
-            
-            if (query.length < 3) {
-                resultBox.classList.add('hidden');
-                errorMsg.classList.add('hidden');
-                return;
-            }
+        let searchTimeout;
+        document.getElementById('dropoffInput').addEventListener('input', function() {
+            const query = this.value;
+            clearTimeout(searchTimeout);
+            if (query.length < 3) { document.getElementById('searchResults').classList.add('hidden'); return; }
+            searchTimeout = setTimeout(async () => {
+                const url = `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(query + ", Cameroon")}&limit=5&apiKey=${GEOAPIFY_API_KEY}`;
+                const response = await fetch(url);
+                const data = await response.json();
+                const resultsUl = document.getElementById('searchResults');
+                resultsUl.innerHTML = ''; 
+                if (data.features && data.features.length > 0) {
+                    data.features.forEach(place => {
+                        const li = document.createElement('li');
+                        li.className = "p-4 text-sm border-b border-gray-100 cursor-pointer hover:bg-gray-50 text-gray-700 font-semibold transition";
+                        li.innerText = place.properties.formatted;
+                        li.onclick = () => {
+                            resultsUl.classList.add('hidden');
+                            map.setView([place.properties.lat, place.properties.lon], 16);
+                            setDropoff(place.properties.lat, place.properties.lon, place.properties.formatted);
+                        };
+                        resultsUl.appendChild(li);
+                    });
+                    resultsUl.classList.remove('hidden');
+                }
+            }, 500);
+        });
 
-            const { data, error } = await db.from('drivers')
-                .select('*')
-                .or(`phone.eq.${query},driver_id_code.eq.${query}`)
-                .single();
+        function calculatePrice() {
+            if (!pickupCoords || !dropoffCoords) return;
+            document.getElementById('summaryCard').classList.remove('hidden');
+            document.getElementById('distanceTimeText').innerText = "Calculating...";
+            const url = `https://api.geoapify.com/v1/routing?waypoints=${pickupCoords.lat},${pickupCoords.lng}|${dropoffCoords.lat},${dropoffCoords.lng}&mode=drive&apiKey=${GEOAPIFY_API_KEY}`;
+            fetch(url).then(res => res.json()).then(data => {
+                if (data.features && data.features.length > 0) {
+                    const distanceKm = (data.features[0].properties.distance / 1000).toFixed(1);
+                    const durationMin = Math.round(data.features[0].properties.time / 60);
+                    let total = Math.round((500 + (distanceKm * 55) + (durationMin * 12)) * 1.12);
+                    document.getElementById('distanceTimeText').innerText = `${distanceKm} km / ${durationMin} mins`;
+                    document.getElementById('priceText').innerText = `${total} FCFA`;
+                    checkFormStatus();
+                }
+            });
+        }
 
-            if (data) {
-                foundDriver = data;
-                document.getElementById('resetDriverName').innerText = data.full_name;
-                resultBox.classList.remove('hidden');
-                errorMsg.classList.add('hidden');
+        function checkFormStatus() {
+            const bookBtn = document.getElementById('bookBtn');
+            if (dropoffCoords && document.getElementById('receiverPhone').value.length >= 8) {
+                bookBtn.disabled = false;
+                bookBtn.className = "w-full bg-brandOrange hover:bg-orange-500 text-white font-black text-lg py-4 rounded-xl shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer";
+                bookBtn.innerText = `Confirm Delivery - ${document.getElementById('priceText').innerText}`;
             } else {
-                foundDriver = null;
-                resultBox.classList.add('hidden');
-                errorMsg.classList.remove('hidden');
+                bookBtn.disabled = true;
+                bookBtn.className = "w-full bg-gray-300 text-gray-500 font-black text-lg py-4 rounded-xl cursor-not-allowed transition-all";
+                bookBtn.innerText = "Enter Phone Number to Book";
+            }
+        }
+        document.getElementById('landmarkInput').addEventListener('input', checkFormStatus);
+        document.getElementById('receiverPhone').addEventListener('input', checkFormStatus);
+
+        document.getElementById('bookBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('bookBtn');
+            btn.innerText = "Processing..."; btn.disabled = true;
+            const trackingRef = 'BW-' + Math.floor(10000 + Math.random() * 90000);
+
+            const landmarkVal = document.getElementById('landmarkInput').value.trim() || "";
+
+            const { data, error } = await db.from('orders').insert([{ 
+                client_phone: currentUserEmail, pickup_address: "GPS Location", dropoff_address: document.getElementById('dropoffInput').value, 
+                distance_km: parseFloat(document.getElementById('distanceTimeText').innerText), duration_min: 0, 
+                price_fcfa: parseFloat(document.getElementById('priceText').innerText), status: 'pending', 
+                landmark: landmarkVal, receiver_phone: document.getElementById('receiverPhone').value, 
+                dropoff_lat: dropoffCoords.lat, dropoff_lng: dropoffCoords.lng, tracking_ref: trackingRef
+            }]).select().single();
+            
+            if (error) { alert("Error: " + error.message); btn.innerText = "Try Again"; btn.disabled = false; } 
+            else { 
+                document.getElementById('displayTrackingRef').innerText = trackingRef;
+                startTracking(data.id); 
             }
         });
 
-        async function saveDriverPassword() {
-            if (!foundDriver) return;
-            const newPass = document.getElementById('newDriverPassword').value;
-            if (newPass.length < 4) return alert("Password must be at least 4 characters.");
+        async function clientCancelOrder() {
+            if (!currentTrackingOrderId) { alert("Still loading delivery details."); return; }
+            if (confirm("Are you sure you want to cancel this delivery?")) {
+                const { error } = await db.from('orders').update({ 
+                    status: 'client_cancelled', driver_lat: null, driver_lng: null, driver_name: null, driver_phone: null
+                }).eq('id', currentTrackingOrderId);
 
-            const { error } = await db.from('drivers').update({ password: newPass }).eq('id', foundDriver.id);
-            if (error) {
-                alert("Error updating password: " + error.message);
-            } else {
-                alert(`Success! The password for ${foundDriver.full_name} has been changed.`);
-                document.getElementById('newDriverPassword').value = '';
-                document.getElementById('searchDriverReset').value = '';
-                document.getElementById('driverResetResult').classList.add('hidden');
+                if (error) { alert("Cancel failed: " + error.message); return; }
+                alert("Delivery cancelled."); location.reload();
             }
         }
 
-        async function loadSettings() {
-            const { data } = await db.from('settings').select('*').eq('id', 1).single();
-            if (data) {
-                document.getElementById('setBase').value = data.base_fare; document.getElementById('setKm').value = data.per_km;
-                document.getElementById('setMin').value = data.per_min; document.getElementById('setFuel').value = data.fuel_surcharge;
-                document.getElementById('setPhone').value = data.contact_phone || ''; document.getElementById('setEmail').value = data.contact_email || '';
-                document.getElementById('setAddress').value = data.contact_address || '';
+        function startTracking(orderId = null, trackingRef = null) {
+            document.getElementById('publicTrackingScreen').classList.add('hidden');
+            document.getElementById('bookingScreen').classList.add('hidden');
+            document.getElementById('actionBar').classList.add('hidden');
+            document.getElementById('trackingScreen').classList.remove('hidden');
+
+            if (orderId) currentTrackingOrderId = orderId;
+
+            if (!orderId && !trackingRef) {
+                currentTrackingOrderId = null;
+                if (activeTrackingChannel) { db.removeChannel(activeTrackingChannel); activeTrackingChannel = null; }
             }
-        }
-        window.savePricing = async () => {
-            await db.from('settings').update({ base_fare: parseFloat(document.getElementById('setBase').value), per_km: parseFloat(document.getElementById('setKm').value), per_min: parseFloat(document.getElementById('setMin').value), fuel_surcharge: parseFloat(document.getElementById('setFuel').value) }).eq('id', 1);
-            alert("Pricing updated!");
-        }
-        window.saveContact = async () => {
-            await db.from('settings').update({ contact_phone: document.getElementById('setPhone').value, contact_email: document.getElementById('setEmail').value, contact_address: document.getElementById('setAddress').value }).eq('id', 1);
-            alert("Contact details updated!");
+
+            setTimeout(() => {
+                if (trackMap) { trackMap.remove(); trackMap = null; }
+
+                const mapEl = document.getElementById('trackMap');
+                mapEl.style.height = '350px';
+
+                trackMap = L.map('trackMap', { zoomControl: true }).setView([4.0511, 9.7679], 13);
+                L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png').addTo(trackMap);
+
+                setTimeout(() => { if (trackMap) trackMap.invalidateSize(); }, 200);
+
+                let query = db.from('orders').select('*');
+                if (orderId) query = query.eq('id', orderId);
+                if (trackingRef) query = query.eq('tracking_ref', trackingRef);
+
+                query.single().then(({ data: order, error }) => {
+                    if (error || !order) {
+                        if (trackingRef) document.getElementById('trackError').classList.remove('hidden');
+                        return;
+                    }
+
+                    currentTrackingOrderId = order.id;
+                    document.getElementById('displayTrackingRef').innerText = order.tracking_ref;
+                    const dropLatLng = [order.dropoff_lat, order.dropoff_lng];
+
+                    trackMap.setView(dropLatLng, 15);
+                    L.marker(dropLatLng).addTo(trackMap).bindPopup("Drop-off").openPopup();
+                    trackMap.invalidateSize();
+
+                    if (order.status === 'accepted' || order.status === 'delivered') {
+                        document.getElementById('trackingStatusBadge').innerText = order.status === 'delivered' ? "Delivered" : "Driver Assigned";
+                        document.getElementById('trackingStatusBadge').className = "bg-blue-100 text-blue-600 text-xs px-4 py-2 rounded-full font-bold";
+                        document.getElementById('driverInfoBox').classList.remove('hidden');
+                        document.getElementById('driverNameText').innerText = order.driver_name || "Driver";
+                        document.getElementById('driverCallBtn').href = "tel:" + (order.driver_phone || "");
+
+                        if (order.driver_phone) {
+                            db.from('drivers').select('profile_photo_url').eq('phone', order.driver_phone).single().then(({ data: driver }) => {
+                                if (driver && driver.profile_photo_url) document.getElementById('driverPhoto').src = driver.profile_photo_url;
+                            });
+                        }
+                    }
+
+                    if (order.driver_lat && order.driver_lng) {
+                        const driverIcon = L.divIcon({ className: 'custom-icon', html: '<div class="pulsing-dot"></div>', iconSize: [24, 24], iconAnchor: [12, 12] });
+                        trackDriverMarker = L.marker([order.driver_lat, order.driver_lng], { icon: driverIcon }).addTo(trackMap);
+                        document.getElementById('clientGoogleMapsBtn').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(order.dropoff_address)}`;
+                        trackMap.setView([order.driver_lat, order.driver_lng], 15);
+                    }
+
+                    activeTrackingChannel = db.channel(`track-${order.id}`)
+                        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${order.id}` }, payload => {
+                            const updated = payload.new;
+
+                            if (updated.status === 'accepted') {
+                                document.getElementById('trackingStatusBadge').innerText = "Driver Assigned";
+                                document.getElementById('trackingStatusBadge').className = "bg-blue-100 text-blue-600 text-xs px-4 py-2 rounded-full font-bold";
+                                document.getElementById('driverInfoBox').classList.remove('hidden');
+                                document.getElementById('driverNameText').innerText = updated.driver_name || "Driver";
+                                document.getElementById('driverCallBtn').href = "tel:" + (updated.driver_phone || "");
+
+                                if (updated.driver_phone) {
+                                    db.from('drivers').select('profile_photo_url').eq('phone', updated.driver_phone).single().then(({ data: driver }) => {
+                                        if (driver && driver.profile_photo_url) document.getElementById('driverPhoto').src = driver.profile_photo_url;
+                                    });
+                                }
+                            }
+
+                            if (updated.status === 'delivered') {
+                                alert("Package Delivered!"); location.reload();
+                            }
+
+                            if (updated.status === 'client_cancelled') {
+                                alert("This delivery was cancelled."); location.reload();
+                            }
+
+                            if (updated.driver_lat && updated.driver_lng) {
+                                if (!trackDriverMarker) {
+                                    const driverIcon = L.divIcon({ className: 'custom-icon', html: '<div class="pulsing-dot"></div>', iconSize: [24, 24], iconAnchor: [12, 12] });
+                                    trackDriverMarker = L.marker([updated.driver_lat, updated.driver_lng], { icon: driverIcon }).addTo(trackMap);
+                                } else {
+                                    trackDriverMarker.setLatLng([updated.driver_lat, updated.driver_lng]);
+                                }
+                                trackMap.invalidateSize();
+                                document.getElementById('clientGoogleMapsBtn').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(updated.dropoff_address)}`;
+                            }
+                        }).subscribe();
+                });
+            }, 400);
         }
 
-        db.channel('admin-live')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => { fetchOrders(); })
-            .subscribe();
+        document.getElementById('trackForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const ref = document.getElementById('trackingInput').value.trim().toUpperCase();
+            if (ref.length < 5) return;
+            startTracking(null, ref);
+        });
     </script>
 </body>
 </html>
