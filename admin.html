@@ -57,6 +57,7 @@
                 <button onclick="switchTab('orders')" id="nav-orders" class="w-full text-left px-4 py-3 rounded-lg font-bold bg-gray-100 text-gray-800 transition">📦 Live Orders</button>
                 <button onclick="switchTab('map')" id="nav-map" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">🗺️ Live Map</button>
                 <button onclick="switchTab('drivers')" id="nav-drivers" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition flex justify-between items-center">🏍️ Driver Apps <span id="badgeDrivers" class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span></button>
+                <button onclick="switchTab('cancels')" id="nav-cancels" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition flex justify-between items-center">🚫 Cancellations <span id="badgeCancels" class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span></button>
                 <button onclick="switchTab('resets')" id="nav-resets" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">🔑 Password Resets</button>
                 <button onclick="switchTab('settings')" id="nav-settings" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">⚙️ App Settings</button>
             </aside>
@@ -69,7 +70,14 @@
                     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                         <table class="w-full text-left text-sm whitespace-nowrap">
                             <thead class="bg-gray-50 border-b text-xs font-bold text-gray-500 uppercase">
-                                <tr><th class="p-4">Ref</th><th class="p-4">Status</th><th class="p-4">Timeline</th><th class="p-4">Price</th><th class="p-4">Action</th></tr>
+                                <tr>
+                                    <th class="p-4">Ref</th>
+                                    <th class="p-4">Driver</th>
+                                    <th class="p-4">Status</th>
+                                    <th class="p-4">Timeline</th>
+                                    <th class="p-4">Price</th>
+                                    <th class="p-4">Action</th>
+                                </tr>
                             </thead>
                             <tbody id="ordersBody" class="divide-y divide-gray-200"></tbody>
                         </table>
@@ -95,7 +103,47 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="driversGrid"></div>
                 </div>
 
-                <!-- 4. PASSWORD RESETS TAB -->
+                <!-- 4. CANCELLATIONS TAB -->
+                <div id="tab-cancels" class="hidden">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-black text-gray-800">Cancellations Audit</h2>
+                        <button onclick="loadCancellations()" class="bg-gray-800 hover:bg-gray-900 text-white font-bold text-sm py-2 px-4 rounded-lg transition">↻ Refresh</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                            <p class="text-xs font-bold text-gray-500 uppercase mb-1">Cancelled by Drivers</p>
+                            <p id="statDriverCancels" class="text-3xl font-black text-red-600">0</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                            <p class="text-xs font-bold text-gray-500 uppercase mb-1">Cancelled by Clients</p>
+                            <p id="statClientCancels" class="text-3xl font-black text-orange-500">0</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                            <p class="text-xs font-bold text-gray-500 uppercase mb-1">Revenue Lost (FCFA)</p>
+                            <p id="statRevenueLost" class="text-3xl font-black text-gray-800">0</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-gray-50 border-b text-xs font-bold text-gray-500 uppercase">
+                                <tr>
+                                    <th class="p-4">Ref</th>
+                                    <th class="p-4">When</th>
+                                    <th class="p-4">Cancelled By</th>
+                                    <th class="p-4">Driver Name</th>
+                                    <th class="p-4">Driver Phone</th>
+                                    <th class="p-4">Price</th>
+                                    <th class="p-4">Drop-off</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cancelsBody" class="divide-y divide-gray-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 5. PASSWORD RESETS TAB -->
                 <div id="tab-resets" class="hidden max-w-2xl">
                     <h2 class="text-2xl font-black text-gray-800 mb-6">Password Resets</h2>
                     
@@ -134,7 +182,7 @@
                     </div>
                 </div>
 
-                <!-- 5. SETTINGS TAB -->
+                <!-- 6. SETTINGS TAB -->
                 <div id="tab-settings" class="hidden max-w-xl">
                     <h2 class="text-2xl font-black text-gray-800 mb-6">App Settings</h2>
                     <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-8">
@@ -207,15 +255,16 @@
         let driverMarkers = {}, orderMarkers = {};
 
         function switchTab(tab) {
-            ['orders', 'map', 'drivers', 'resets', 'settings'].forEach(t => {
+            ['orders', 'map', 'drivers', 'cancels', 'resets', 'settings'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.add('hidden');
-                document.getElementById(`nav-${t}`).className = "w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition";
+                document.getElementById(`nav-${t}`).className = "w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition" + ((t === 'drivers' || t === 'cancels') ? " flex justify-between items-center" : "");
             });
             document.getElementById(`tab-${tab}`).classList.remove('hidden');
-            document.getElementById(`nav-${tab}`).className = "w-full text-left px-4 py-3 rounded-lg font-bold bg-gray-100 text-gray-800 transition";
+            document.getElementById(`nav-${tab}`).className = "w-full text-left px-4 py-3 rounded-lg font-bold bg-gray-100 text-gray-800 transition" + ((tab === 'drivers' || tab === 'cancels') ? " flex justify-between items-center" : "");
             
             if (tab === 'orders') fetchOrders();
             if (tab === 'drivers') fetchDrivers();
+            if (tab === 'cancels') loadCancellations();
             if (tab === 'settings') loadSettings();
             if (tab === 'map') {
                 if (!mapInstance) {
@@ -228,7 +277,7 @@
             }
         }
 
-        // --- FETCH ORDERS & UPDATE MAP (with cancellation visibility) ---
+        // --- FETCH ORDERS & UPDATE MAP ---
         async function fetchOrders() {
             const { data } = await db.from('orders').select('*').order('created_at', { ascending: false });
             if(!data) return;
@@ -241,7 +290,7 @@
                 else if (order.status === 'accepted') statusBadge = '<span class="text-blue-500 font-bold">In Transit</span>';
                 else if (order.status === 'delivered') statusBadge = '<span class="text-green-500 font-bold">Delivered</span>';
                 else if (order.status === 'client_cancelled') statusBadge = '<span class="text-red-500 font-bold">Cancelled by Client</span>';
-                else if (order.status === 'cancelled') statusBadge = '<span class="text-red-600 font-bold">Cancelled by Driver</span>';
+                else if (order.status === 'cancelled') statusBadge = '<span class="text-red-600 font-bold">Cancelled by Admin</span>';
                 else if (order.status === 'driver_cancelled') statusBadge = '<span class="text-red-600 font-bold">Cancelled by Driver</span>';
                 else statusBadge = `<span class="text-gray-500 font-bold">${order.status}</span>`;
 
@@ -267,9 +316,22 @@
                     action = `<button onclick="reassignOrder(${order.id})" class="text-orange-500 font-bold text-xs">Reassign</button>`;
                 }
 
+                // 🚀 Driver column
+                let driverCell;
+                if (order.driver_name) {
+                    driverCell = `<div class="font-bold text-gray-800">${order.driver_name}</div>
+                                  <div class="text-xs text-gray-500 font-mono">${order.driver_phone || ''}</div>`;
+                } else if (order.cancelled_by === 'driver' && order.cancelled_by_driver_name) {
+                    driverCell = `<div class="text-gray-400 italic text-xs">—</div>
+                                  <div class="text-[10px] text-red-500 font-bold mt-1">cancelled: ${order.cancelled_by_driver_name}</div>`;
+                } else {
+                    driverCell = `<span class="text-gray-400 text-xs italic">—</span>`;
+                }
+
                 tbody.innerHTML += `
                     <tr class="${rowClass}">
                         <td class="p-4 font-mono font-bold text-gray-700">${order.tracking_ref || '#BW-'+order.id}</td>
+                        <td class="p-4">${driverCell}</td>
                         <td class="p-4">${statusBadge}${cancelledBy}</td>
                         <td class="p-4">${timeline}</td>
                         <td class="p-4 font-black">${order.price_fcfa} FCFA</td>
@@ -341,6 +403,75 @@
             if (unapproved > 0) { document.getElementById('badgeDrivers').innerText = unapproved; document.getElementById('badgeDrivers').classList.remove('hidden'); } 
         }
         window.toggleDriver = async (id, status) => { await db.from('drivers').update({ is_approved: status }).eq('id', id); fetchDrivers(); }
+
+        // --- 🚀 CANCELLATIONS AUDIT ---
+        async function loadCancellations() {
+            const { data, error } = await db
+                .from('orders')
+                .select('*')
+                .not('cancelled_by', 'is', null)
+                .order('cancelled_at', { ascending: false });
+
+            const tbody = document.getElementById('cancelsBody');
+            tbody.innerHTML = '';
+
+            if (error || !data) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-red-500 font-bold">Error: ${error?.message || 'Unknown'}</td></tr>`;
+                return;
+            }
+
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-gray-400 italic">No cancellations recorded yet.</td></tr>`;
+                document.getElementById('statDriverCancels').innerText = '0';
+                document.getElementById('statClientCancels').innerText = '0';
+                document.getElementById('statRevenueLost').innerText = '0';
+                return;
+            }
+
+            let driverCancels = 0, clientCancels = 0, revenueLost = 0;
+
+            data.forEach(o => {
+                if (o.cancelled_by === 'driver') driverCancels++;
+                if (o.cancelled_by === 'client') clientCancels++;
+                revenueLost += Number(o.price_fcfa) || 0;
+
+                let byBadge = '';
+                if (o.cancelled_by === 'driver') {
+                    byBadge = `<span class="bg-red-100 text-red-700 text-xs font-bold px-2 py-1 rounded">Driver</span>`;
+                } else if (o.cancelled_by === 'client') {
+                    byBadge = `<span class="bg-orange-100 text-orange-700 text-xs font-bold px-2 py-1 rounded">Client</span>`;
+                } else if (o.cancelled_by === 'admin') {
+                    byBadge = `<span class="bg-gray-200 text-gray-700 text-xs font-bold px-2 py-1 rounded">Admin</span>`;
+                } else {
+                    byBadge = `<span class="bg-gray-100 text-gray-500 text-xs font-bold px-2 py-1 rounded">${o.cancelled_by}</span>`;
+                }
+
+                const when = o.cancelled_at ? new Date(o.cancelled_at).toLocaleString() : '—';
+                const driverName = o.cancelled_by_driver_name || (o.cancelled_by === 'driver' ? '—' : '');
+                const driverPhone = o.cancelled_by_driver_phone || '';
+                const dropoff = (o.dropoff_address || '').length > 40
+                    ? o.dropoff_address.slice(0, 40) + '…'
+                    : (o.dropoff_address || '—');
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-4 font-mono font-bold text-gray-700">${o.tracking_ref || '#BW-'+o.id}</td>
+                        <td class="p-4 text-xs text-gray-600">${when}</td>
+                        <td class="p-4">${byBadge}</td>
+                        <td class="p-4 font-bold text-gray-800">${driverName || '<span class="text-gray-400 italic font-normal">—</span>'}</td>
+                        <td class="p-4 font-mono text-xs text-gray-600">${driverPhone || '—'}</td>
+                        <td class="p-4 font-black text-gray-800">${o.price_fcfa ? o.price_fcfa + ' FCFA' : '—'}</td>
+                        <td class="p-4 text-xs text-gray-600" title="${o.dropoff_address || ''}">${dropoff}</td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('statDriverCancels').innerText = driverCancels;
+            document.getElementById('statClientCancels').innerText = clientCancels;
+            document.getElementById('statRevenueLost').innerText = revenueLost.toLocaleString() + ' FCFA';
+            document.getElementById('badgeCancels').innerText = data.length;
+            document.getElementById('badgeCancels').classList.remove('hidden');
+        }
 
         // --- PASSWORD RESETS ---
         let foundDriver = null;
@@ -436,14 +567,14 @@
             .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => { fetchOrders(); })
             .subscribe();
 
-        // 🚀 NEW: toast when a driver cancels a delivery
+        // 🚀 Toast when a driver cancels a delivery
         db.channel('admin-driver-cancels')
             .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, payload => {
                 const o = payload.new;
-                if (o.cancelled_by === 'driver' && o.cancelled_at) {
+                if (o.cancelled_by === 'driver' && o.cancelled_at && o.cancelled_by_driver_name) {
                     const t = document.createElement('div');
                     t.className = "fixed top-4 right-4 bg-red-600 text-white font-bold px-6 py-4 rounded-xl shadow-2xl z-[9999]";
-                    t.innerText = `⚠️ Driver cancelled order ${o.tracking_ref || '#BW-'+o.id}`;
+                    t.innerText = `⚠️ ${o.cancelled_by_driver_name} cancelled order ${o.tracking_ref || '#BW-'+o.id}`;
                     document.body.appendChild(t);
                     setTimeout(() => t.remove(), 6000);
                 }
