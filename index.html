@@ -64,7 +64,6 @@
                 <p class="text-gray-500 text-sm">Login or create an account to start sending packages.</p>
             </div>
             <form id="loginForm" class="space-y-4">
-                <!-- Signup Fields (Hidden by default) -->
                 <div id="signupFields" class="space-y-4 hidden border-b border-gray-100 pb-4 mb-4">
                     <div><label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Full Name</label><input type="text" id="regName" placeholder="John Doe" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
                     <div><label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Phone Number</label><input type="tel" id="regPhone" placeholder="6XX XX XX XX" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
@@ -136,6 +135,7 @@
                         <span id="trackingStatusBadge" class="bg-orange-100 text-orange-600 text-xs px-4 py-2 rounded-full font-bold animate-pulse">Searching for Driver...</span>
                     </div>
                     
+                    <!-- Map container -->
                     <div id="trackMap" class="mb-6" style="height: 350px; width: 100%;"></div>
                     
                     <div id="driverInfoBox" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-5 mb-6">
@@ -230,7 +230,6 @@
             const btn = document.getElementById('loginBtn');
             const email = document.getElementById('loginEmail').value;
             const password = document.getElementById('loginPassword').value;
-            const msg = document.getElementById('authMessage');
 
             if (!document.getElementById('termsCheck').checked) return showMessage("Please agree to the Terms.", "text-red-500");
 
@@ -242,7 +241,6 @@
                 const phone = document.getElementById('regPhone').value;
                 const address = document.getElementById('regAddress').value;
 
-                // 1. Check if phone number already exists
                 const { data: existingPhone } = await db.from('clients').select('phone').eq('phone', phone).single();
                 if (existingPhone) {
                     btn.disabled = false;
@@ -250,7 +248,6 @@
                     return showMessage("This phone number is already registered. Please log in.", "text-red-500");
                 }
 
-                // 2. Sign up with Auth
                 const { data: authData, error: authError } = await db.auth.signUp({ email, password });
                 
                 if (authError) {
@@ -259,7 +256,6 @@
                     return showMessage(authError.message, "text-red-500");
                 }
 
-                // 3. Create Client Profile
                 if (authData.user) {
                     const { error: profileError } = await db.from('clients').insert([{
                         id: authData.user.id,
@@ -275,14 +271,12 @@
                     }
                 }
 
-                // 4. Automatically Log them in
                 const { data: loginData } = await db.auth.signInWithPassword({ email, password });
                 if (loginData) {
                     currentUserEmail = loginData.user.email;
                     showAppScreen();
                 }
             } else {
-                // Normal Login
                 const { data, error } = await db.auth.signInWithPassword({ email, password });
                 if (error) {
                     btn.disabled = false;
@@ -461,7 +455,12 @@
                 trackMap = L.map('trackMap', { zoomControl: true }).setView([4.0511, 9.7679], 13);
                 L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png').addTo(trackMap);
 
-                setTimeout(() => { if (trackMap) trackMap.invalidateSize(); }, 200);
+                // 🚀 THE FIX: Force Leaflet to re-render now that the screen is visible
+                setTimeout(() => { 
+                    if (trackMap) {
+                        trackMap.invalidateSize(); 
+                    }
+                }, 300);
 
                 let query = db.from('orders').select('*');
                 if (orderId) query = query.eq('id', orderId);
