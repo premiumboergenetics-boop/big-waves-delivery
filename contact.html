@@ -7,12 +7,12 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="./config.js"></script>
+    <script src="./lang.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
     <script>
         tailwind.config = { theme: { extend: { colors: { brandTeal: '#0ea5e9', brandNavy: '#0f172a', brandOrange: '#f97316', brandLight: '#f8fafc' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
     </script>
     <style>
-        /* CSS for the floating left/right images */
         @keyframes float {
             0% { transform: translateY(0px) rotate(-2deg); }
             50% { transform: translateY(-20px) rotate(2deg); }
@@ -33,40 +33,48 @@
                     <p class="text-[10px] text-brandTeal font-bold tracking-widest leading-none mt-1 uppercase">Delivery</p>
                 </div>
             </div>
+            
             <nav class="hidden md:flex gap-6 text-sm font-semibold text-gray-300 items-center">
-                <a href="index.html" class="hover:text-white transition">Book Delivery</a>
-                <a href="about.html" class="hover:text-white transition">About Us</a>
-                <a href="contact.html" class="text-white border-b-2 border-brandTeal pb-1">Contact</a>
-                <a href="driver.html" class="hover:text-white transition">Driver Portal</a>
-                <a href="admin.html" class="hover:text-white transition">Admin</a>
+                <a href="index.html" data-i18n="nav_book" class="hover:text-white transition">Book Delivery</a>
+                <a href="about.html" data-i18n="nav_about" class="hover:text-white transition">About Us</a>
+                <a href="contact.html" data-i18n="nav_contact" class="text-white border-b-2 border-brandTeal pb-1">Contact</a>
+                <a href="driver.html" data-i18n="nav_driver" class="hover:text-white transition">Driver Portal</a>
+                <a href="admin.html" data-i18n="nav_admin" class="hover:text-white transition">Admin</a>
             </nav>
+
+            <div class="flex items-center gap-3 shrink-0">
+                <!-- LANGUAGE TOGGLE -->
+                <div class="flex items-center bg-gray-900 rounded-lg p-1 border border-gray-700">
+                    <button id="btn-en" onclick="setLanguage('en')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">EN</button>
+                    <button id="btn-fr" onclick="setLanguage('fr')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">FR</button>
+                </div>
+            </div>
         </div>
     </header>
 
-    <!-- Relative wrapper to position floating images -->
     <main class="flex-1 relative w-full px-4 py-12 flex justify-center items-start">
         
-        <!-- Left Floating Image (Hidden on Mobile) -->
+        <!-- Left Floating Image -->
         <div class="hidden lg:block absolute left-10 top-24 w-64 h-80 rounded-2xl overflow-hidden shadow-2xl border-4 border-white animate-float z-0 opacity-80">
             <img id="contactLeftImg" class="w-full h-full object-cover" alt="Delivery left">
         </div>
 
-        <!-- Right Floating Image (Hidden on Mobile) -->
+        <!-- Right Floating Image -->
         <div class="hidden lg:block absolute right-10 top-48 w-64 h-80 rounded-2xl overflow-hidden shadow-2xl border-4 border-white animate-float-delayed z-0 opacity-80">
             <img id="contactRightImg" class="w-full h-full object-cover" alt="Delivery right">
         </div>
 
         <!-- Main Contact Form -->
         <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 md:p-12 w-full max-w-2xl relative z-10">
-            <h2 class="text-3xl font-black text-brandNavy mb-2 text-center">Get in Touch</h2>
-            <p class="text-gray-500 text-center mb-8">Need help with a delivery? Our support team is available 24/7.</p>
+            <h2 data-i18n="contact_title" class="text-3xl font-black text-brandNavy mb-2 text-center">Get in Touch</h2>
+            <p data-i18n="contact_sub" class="text-gray-500 text-center mb-8">Need help with a delivery? Our support team is available 24/7.</p>
 
             <div class="space-y-6 mb-8">
                 <!-- Phone -->
                 <div class="flex items-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
                     <div class="w-12 h-12 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-2xl">📞</div>
                     <div>
-                        <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Call or WhatsApp</p>
+                        <p data-i18n="contact_call" class="text-xs font-bold text-gray-500 uppercase tracking-wider">Call or WhatsApp</p>
                         <p class="font-black text-xl text-brandNavy" id="contactPhone">+237 653 70 49 19</p>
                     </div>
                 </div>
@@ -75,7 +83,7 @@
                 <div class="flex items-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
                     <div class="w-12 h-12 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center text-2xl">✉️</div>
                     <div>
-                        <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Email Support</p>
+                        <p data-i18n="contact_email_label" class="text-xs font-bold text-gray-500 uppercase tracking-wider">Email Support</p>
                         <p class="font-black text-xl text-brandNavy" id="contactEmail">support@bigwaves.cm</p>
                     </div>
                 </div>
@@ -84,7 +92,7 @@
                 <div class="flex items-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
                     <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-2xl">📍</div>
                     <div>
-                        <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Head Office</p>
+                        <p data-i18n="contact_office" class="text-xs font-bold text-gray-500 uppercase tracking-wider">Head Office</p>
                         <p class="font-black text-xl text-brandNavy" id="contactAddress">Douala, Cameroon</p>
                     </div>
                 </div>
@@ -92,18 +100,18 @@
 
             <form class="space-y-4" onsubmit="event.preventDefault(); alert('Message sent! We will contact you soon.');">
                 <div>
-                    <label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Your Name</label>
-                    <input type="text" required placeholder="John Doe" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition">
+                    <label data-i18n="contact_name" class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Your Name</label>
+                    <input type="text" required data-i18n="contact_placeholder_name" placeholder="John Doe" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Your Phone</label>
+                    <label data-i18n="contact_phone" class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Your Phone</label>
                     <input type="tel" required placeholder="6XX XX XX XX" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Message</label>
-                    <textarea rows="4" required placeholder="How can we help?" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition resize-none"></textarea>
+                    <label data-i18n="contact_msg" class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Message</label>
+                    <textarea rows="4" required data-i18n="contact_placeholder_msg" placeholder="How can we help?" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition resize-none"></textarea>
                 </div>
-                <button type="submit" class="w-full bg-brandOrange hover:bg-orange-500 text-white font-black text-lg py-4 rounded-xl shadow-lg shadow-brandOrange/30 transition-all mt-4">Send Message</button>
+                <button type="submit" data-i18n="contact_send" class="w-full bg-brandOrange hover:bg-orange-500 text-white font-black text-lg py-4 rounded-xl shadow-lg shadow-brandOrange/30 transition-all mt-4">Send Message</button>
             </form>
         </div>
     </main>
@@ -113,7 +121,6 @@
         const SUPABASE_ANON_KEY = 'sb_publishable_8wr6hRZobbbHkQMsI75y8w_7uVmkND1'; 
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        // Set standard logos
         document.getElementById('navLogo').src = SITE_CONFIG.images.logo;
         
         // Load text from config

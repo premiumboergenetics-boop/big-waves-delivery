@@ -7,35 +7,19 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="./config.js"></script>
+    <script src="./lang.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
     <script>
         tailwind.config = { theme: { extend: { colors: { brandTeal: '#0ea5e9', brandNavy: '#0f172a', brandOrange: '#f97316', brandLight: '#f8fafc' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
     </script>
     <style>
         /* CSS for the marquee image slideshow */
-        @keyframes scroll-left {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-50%); }
-        }
-        @keyframes scroll-right {
-            0% { transform: translateX(-50%); }
-            100% { transform: translateX(0); }
-        }
-        .marquee-container {
-            overflow: hidden;
-            white-space: nowrap;
-            width: 100%;
-            display: flex;
-        }
-        .marquee-content {
-            display: flex;
-            gap: 1rem;
-            width: max-content;
-        }
+        @keyframes scroll-left { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        @keyframes scroll-right { 0% { transform: translateX(-50%); } 100% { transform: translateX(0); } }
+        .marquee-container { overflow: hidden; white-space: nowrap; width: 100%; display: flex; }
+        .marquee-content { display: flex; gap: 1rem; width: max-content; }
         .marquee-left { animation: scroll-left 25s linear infinite; }
         .marquee-right { animation: scroll-right 25s linear infinite; }
-        
-        /* Pause animation on hover */
         .marquee-container:hover .marquee-content { animation-play-state: paused; }
     </style>
 </head>
@@ -50,13 +34,22 @@
                     <p class="text-[10px] text-brandTeal font-bold tracking-widest leading-none mt-1 uppercase">Delivery</p>
                 </div>
             </div>
+            
             <nav class="hidden md:flex gap-6 text-sm font-semibold text-gray-300 items-center">
-                <a href="index.html" class="hover:text-white transition">Book Delivery</a>
-                <a href="about.html" class="text-white border-b-2 border-brandTeal pb-1">About Us</a>
-                <a href="contact.html" class="hover:text-white transition">Contact</a>
-                <a href="driver.html" class="hover:text-white transition">Driver Portal</a>
-                <a href="admin.html" class="hover:text-white transition">Admin</a>
+                <a href="index.html" data-i18n="nav_book" class="hover:text-white transition">Book Delivery</a>
+                <a href="about.html" data-i18n="nav_about" class="text-white border-b-2 border-brandTeal pb-1">About Us</a>
+                <a href="contact.html" data-i18n="nav_contact" class="hover:text-white transition">Contact</a>
+                <a href="driver.html" data-i18n="nav_driver" class="hover:text-white transition">Driver Portal</a>
+                <a href="admin.html" data-i18n="nav_admin" class="hover:text-white transition">Admin</a>
             </nav>
+
+            <div class="flex items-center gap-3 shrink-0">
+                <!-- LANGUAGE TOGGLE -->
+                <div class="flex items-center bg-gray-900 rounded-lg p-1 border border-gray-700">
+                    <button id="btn-en" onclick="setLanguage('en')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">EN</button>
+                    <button id="btn-fr" onclick="setLanguage('fr')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">FR</button>
+                </div>
+            </div>
         </div>
     </header>
 
@@ -64,8 +57,8 @@
         
         <!-- Header Text -->
         <div class="text-center py-12 px-4">
-            <h2 class="text-4xl md:text-5xl font-black text-brandNavy mb-4">Redefining Delivery in Cameroon</h2>
-            <p class="text-lg text-gray-600 max-w-2xl mx-auto">We are Big Waves. We connect businesses and individuals with reliable, fast, and transparent motorcycle delivery services.</p>
+            <h2 data-i18n="about_title" class="text-4xl md:text-5xl font-black text-brandNavy mb-4">Redefining Delivery in Cameroon</h2>
+            <p data-i18n="about_sub" class="text-lg text-gray-600 max-w-2xl mx-auto">We are Big Waves. We connect businesses and individuals with reliable, fast, and transparent motorcycle delivery services.</p>
         </div>
 
         <!-- Animated Left & Right Image Slideshows -->
@@ -104,13 +97,10 @@
             </div>
         </div>
 
-        <!-- Our Mission (With 15-second video replacement space) -->
+        <!-- Our Mission -->
         <div class="max-w-6xl mx-auto px-4 grid md:grid-cols-2 gap-12 items-center mb-16">
             <div class="relative rounded-2xl overflow-hidden shadow-2xl aspect-video bg-gray-900 group">
-                <!-- This image is controlled via the Admin Media Manager -->
                 <img id="aboutTeamImg" alt="Delivery Team" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition duration-500">
-                
-                <!-- Overlay play button for visual effect -->
                 <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
                     <div class="w-16 h-16 bg-white/30 backdrop-blur-sm rounded-full flex items-center justify-center border-2 border-white shadow-lg">
                         <span class="text-white text-2xl ml-1">▶</span>
@@ -118,22 +108,22 @@
                 </div>
             </div>
             <div class="flex flex-col justify-center">
-                <h3 class="text-3xl font-black text-brandNavy mb-4">Our Mission</h3>
-                <p class="text-gray-600 mb-4 leading-relaxed text-lg">To empower local businesses and individuals by providing a seamless, affordable, and trackable delivery network. We believe that getting a package across town should be as easy as sending a text message.</p>
-                <p class="text-gray-600 leading-relaxed text-lg">With our upfront pricing and cash-on-delivery model, we eliminate the friction of online payments, ensuring trust between the sender, the driver, and the receiver.</p>
+                <h3 data-i18n="about_mission_title" class="text-3xl font-black text-brandNavy mb-4">Our Mission</h3>
+                <p data-i18n="about_mission_p1" class="text-gray-600 mb-4 leading-relaxed text-lg">To empower local businesses and individuals by providing a seamless, affordable, and trackable delivery network. We believe that getting a package across town should be as easy as sending a text message.</p>
+                <p data-i18n="about_mission_p2" class="text-gray-600 leading-relaxed text-lg">With our upfront pricing and cash-on-delivery model, we eliminate the friction of online payments, ensuring trust between the sender, the driver, and the receiver.</p>
             </div>
         </div>
 
         <!-- 15-Second Video Slideshow Section -->
         <div class="bg-gray-900 py-16">
             <div class="max-w-6xl mx-auto px-4 text-center">
-                <h3 class="text-3xl font-black text-white mb-2">See Us In Action</h3>
-                <p class="text-gray-400 mb-10">Short 15-second clips from our riders across Cameroon.</p>
+                <h3 data-i18n="about_video_title" class="text-3xl font-black text-white mb-2">See Us In Action</h3>
+                <p data-i18n="about_video_sub" class="text-gray-400 mb-10">Short 15-second clips from our riders across Cameroon.</p>
                 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <!-- Video 1 -->
                     <div class="bg-gray-800 rounded-2xl overflow-hidden shadow-xl aspect-[9/16] relative group">
-                        <img id="video1Placeholder" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition" alt="Video 1 placeholder">
+                        <img id="video1Placeholder" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition" alt="Video 1">
                         <div class="absolute inset-0 flex items-center justify-center">
                             <span class="bg-brandOrange text-white text-xs font-bold px-3 py-1 rounded-full absolute top-4 right-4">0:15</span>
                             <div class="w-12 h-12 bg-white/20 backdrop-blur rounded-full flex items-center justify-center border border-white"><span class="text-white ml-1">▶</span></div>
@@ -144,7 +134,7 @@
                     </div>
                     <!-- Video 2 -->
                     <div class="bg-gray-800 rounded-2xl overflow-hidden shadow-xl aspect-[9/16] relative group">
-                        <img id="video2Placeholder" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition" alt="Video 2 placeholder">
+                        <img id="video2Placeholder" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition" alt="Video 2">
                         <div class="absolute inset-0 flex items-center justify-center">
                             <span class="bg-brandOrange text-white text-xs font-bold px-3 py-1 rounded-full absolute top-4 right-4">0:15</span>
                             <div class="w-12 h-12 bg-white/20 backdrop-blur rounded-full flex items-center justify-center border border-white"><span class="text-white ml-1">▶</span></div>
@@ -155,7 +145,7 @@
                     </div>
                     <!-- Video 3 -->
                     <div class="bg-gray-800 rounded-2xl overflow-hidden shadow-xl aspect-[9/16] relative group">
-                        <img id="video3Placeholder" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition" alt="Video 3 placeholder">
+                        <img id="video3Placeholder" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition" alt="Video 3">
                         <div class="absolute inset-0 flex items-center justify-center">
                             <span class="bg-brandOrange text-white text-xs font-bold px-3 py-1 rounded-full absolute top-4 right-4">0:15</span>
                             <div class="w-12 h-12 bg-white/20 backdrop-blur rounded-full flex items-center justify-center border border-white"><span class="text-white ml-1">▶</span></div>

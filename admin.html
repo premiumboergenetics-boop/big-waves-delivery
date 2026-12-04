@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="./config.js"></script>
+    <script src="./lang.js"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
@@ -45,39 +46,44 @@
                 <img id="navLogo" alt="Big Waves Logo" class="h-10 w-auto rounded-lg bg-white object-contain">
                 <div><h1 class="text-xl font-black tracking-tight leading-none">BIG WAVES <span class="text-gray-400 font-normal">Admin</span></h1></div>
             </div>
-            <div class="flex gap-3">
-                <a href="index.html" class="text-sm bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg font-bold transition">Client App</a>
-                <a href="driver.html" class="text-sm bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg font-bold transition">Driver App</a>
-                <button onclick="logoutAdmin()" class="text-sm bg-red-600 hover:bg-red-500 px-4 py-2 rounded-lg font-bold transition">Logout</button>
+            <div class="flex items-center gap-3">
+                <!-- LANGUAGE TOGGLE -->
+                <div class="flex items-center bg-gray-900 rounded-lg p-1 border border-gray-700">
+                    <button id="btn-en" onclick="setLanguage('en')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">EN</button>
+                    <button id="btn-fr" onclick="setLanguage('fr')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">FR</button>
+                </div>
+                <a href="index.html" class="text-sm bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg font-bold transition hidden md:block">Client App</a>
+                <a href="driver.html" class="text-sm bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg font-bold transition hidden md:block">Driver App</a>
+                <button onclick="logoutAdmin()" data-i18n="nav_logout" class="text-sm bg-red-600 hover:bg-red-500 px-4 py-2 rounded-lg font-bold transition">Logout</button>
             </div>
         </header>
 
         <main class="flex-1 flex overflow-hidden">
             <aside class="w-64 bg-white border-r border-gray-200 p-4 shadow-sm z-10 flex flex-col gap-2">
-                <button onclick="switchTab('orders')" id="nav-orders" class="w-full text-left px-4 py-3 rounded-lg font-bold bg-gray-100 text-gray-800 transition">📦 Live Orders</button>
-                <button onclick="switchTab('map')" id="nav-map" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">🗺️ Live Map</button>
-                <button onclick="switchTab('drivers')" id="nav-drivers" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition flex justify-between items-center">🏍️ Driver Apps <span id="badgeDrivers" class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span></button>
-                <button onclick="switchTab('cancels')" id="nav-cancels" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition flex justify-between items-center">🚫 Cancellations <span id="badgeCancels" class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span></button>
-                <button onclick="switchTab('resets')" id="nav-resets" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">🔑 Password Resets</button>
-                <button onclick="switchTab('media')" id="nav-media" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">🖼️ Media Manager</button>
-                <button onclick="switchTab('settings')" id="nav-settings" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">⚙️ App Settings</button>
+                <button onclick="switchTab('orders')" id="nav-orders" data-i18n="adm_live_orders" class="w-full text-left px-4 py-3 rounded-lg font-bold bg-gray-100 text-gray-800 transition">📦 Live Orders</button>
+                <button onclick="switchTab('map')" id="nav-map" data-i18n="adm_live_map" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">🗺️ Live Map</button>
+                <button onclick="switchTab('drivers')" id="nav-drivers" data-i18n="adm_driver_apps" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition flex justify-between items-center">🏍️ Driver Apps <span id="badgeDrivers" class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span></button>
+                <button onclick="switchTab('cancels')" id="nav-cancels" data-i18n="adm_cancellations" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition flex justify-between items-center">🚫 Cancellations <span id="badgeCancels" class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span></button>
+                <button onclick="switchTab('resets')" id="nav-resets" data-i18n="adm_pass_resets" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">🔑 Password Resets</button>
+                <button onclick="switchTab('media')" id="nav-media" data-i18n="adm_media" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">🖼️ Media Manager</button>
+                <button onclick="switchTab('settings')" id="nav-settings" data-i18n="adm_settings" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">⚙️ App Settings</button>
             </aside>
 
             <section class="flex-1 p-6 overflow-y-auto relative">
                 
                 <!-- 1. ORDERS TAB -->
                 <div id="tab-orders" class="block h-full">
-                    <h2 class="text-2xl font-black text-gray-800 mb-6">Live Orders</h2>
+                    <h2 data-i18n="adm_live_orders" class="text-2xl font-black text-gray-800 mb-6">Live Orders</h2>
                     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                         <table class="w-full text-left text-sm whitespace-nowrap">
                             <thead class="bg-gray-50 border-b text-xs font-bold text-gray-500 uppercase">
                                 <tr>
-                                    <th class="p-4">Ref</th>
-                                    <th class="p-4">Driver</th>
-                                    <th class="p-4">Status</th>
-                                    <th class="p-4">Timeline</th>
-                                    <th class="p-4">Price</th>
-                                    <th class="p-4">Action</th>
+                                    <th data-i18n="adm_ref" class="p-4">Ref</th>
+                                    <th data-i18n="adm_driver" class="p-4">Driver</th>
+                                    <th data-i18n="adm_status" class="p-4">Status</th>
+                                    <th data-i18n="adm_timeline" class="p-4">Timeline</th>
+                                    <th data-i18n="adm_price" class="p-4">Price</th>
+                                    <th data-i18n="adm_action" class="p-4">Action</th>
                                 </tr>
                             </thead>
                             <tbody id="ordersBody" class="divide-y divide-gray-200"></tbody>
@@ -87,7 +93,7 @@
 
                 <!-- 2. LIVE MAP TAB -->
                 <div id="tab-map" class="hidden h-full flex flex-col">
-                    <h2 class="text-2xl font-black text-gray-800 mb-6">Global Live Map</h2>
+                    <h2 data-i18n="adm_live_map" class="text-2xl font-black text-gray-800 mb-6">Global Live Map</h2>
                     <div class="flex-1 bg-white rounded-xl shadow-sm border border-gray-200 p-2 relative overflow-hidden">
                         <div id="globalMap"></div>
                         <div class="absolute top-6 right-6 bg-white p-4 rounded-lg shadow-lg z-[400] border border-gray-200">
@@ -100,28 +106,28 @@
 
                 <!-- 3. DRIVERS TAB -->
                 <div id="tab-drivers" class="hidden">
-                    <h2 class="text-2xl font-black text-gray-800 mb-6">Driver Applications</h2>
+                    <h2 data-i18n="adm_driver_apps" class="text-2xl font-black text-gray-800 mb-6">Driver Applications</h2>
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="driversGrid"></div>
                 </div>
 
                 <!-- 4. CANCELLATIONS TAB -->
                 <div id="tab-cancels" class="hidden">
                     <div class="flex items-center justify-between mb-6">
-                        <h2 class="text-2xl font-black text-gray-800">Cancellations Audit</h2>
+                        <h2 data-i18n="adm_cancellations" class="text-2xl font-black text-gray-800">Cancellations Audit</h2>
                         <button onclick="loadCancellations()" class="bg-gray-800 hover:bg-gray-900 text-white font-bold text-sm py-2 px-4 rounded-lg transition">↻ Refresh</button>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                         <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
-                            <p class="text-xs font-bold text-gray-500 uppercase mb-1">Cancelled by Drivers</p>
+                            <p data-i18n="adm_cancel_by_drivers" class="text-xs font-bold text-gray-500 uppercase mb-1">Cancelled by Drivers</p>
                             <p id="statDriverCancels" class="text-3xl font-black text-red-600">0</p>
                         </div>
                         <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
-                            <p class="text-xs font-bold text-gray-500 uppercase mb-1">Cancelled by Clients</p>
+                            <p data-i18n="adm_cancel_by_clients" class="text-xs font-bold text-gray-500 uppercase mb-1">Cancelled by Clients</p>
                             <p id="statClientCancels" class="text-3xl font-black text-orange-500">0</p>
                         </div>
                         <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
-                            <p class="text-xs font-bold text-gray-500 uppercase mb-1">Revenue Lost (FCFA)</p>
+                            <p data-i18n="adm_revenue_lost" class="text-xs font-bold text-gray-500 uppercase mb-1">Revenue Lost (FCFA)</p>
                             <p id="statRevenueLost" class="text-3xl font-black text-gray-800">0</p>
                         </div>
                     </div>
@@ -130,12 +136,12 @@
                         <table class="w-full text-left text-sm">
                             <thead class="bg-gray-50 border-b text-xs font-bold text-gray-500 uppercase">
                                 <tr>
-                                    <th class="p-4">Ref</th>
+                                    <th data-i18n="adm_ref" class="p-4">Ref</th>
                                     <th class="p-4">When</th>
-                                    <th class="p-4">Cancelled By</th>
-                                    <th class="p-4">Driver Name</th>
+                                    <th data-i18n="adm_cancellations" class="p-4">Cancelled By</th>
+                                    <th data-i18n="adm_driver" class="p-4">Driver Name</th>
                                     <th class="p-4">Driver Phone</th>
-                                    <th class="p-4">Price</th>
+                                    <th data-i18n="adm_price" class="p-4">Price</th>
                                     <th class="p-4">Drop-off</th>
                                 </tr>
                             </thead>
@@ -146,7 +152,7 @@
 
                 <!-- 5. PASSWORD RESETS TAB -->
                 <div id="tab-resets" class="hidden max-w-2xl">
-                    <h2 class="text-2xl font-black text-gray-800 mb-6">Password Resets</h2>
+                    <h2 data-i18n="adm_pass_resets" class="text-2xl font-black text-gray-800 mb-6">Password Resets</h2>
                     
                     <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-8">
                         <h3 class="font-black text-gray-800 mb-4 border-b pb-2">🏍️ Reset Driver Password</h3>
@@ -185,19 +191,19 @@
 
                 <!-- 6. MEDIA MANAGER TAB -->
                 <div id="tab-media" class="hidden max-w-4xl">
-                    <h2 class="text-2xl font-black text-gray-800 mb-6">Media Manager</h2>
-                    <p class="text-sm text-gray-500 mb-6">Paste the image or video URLs below to update them across the website instantly. Leave blank to use the default from config.js.</p>
+                    <h2 data-i18n="adm_media_title" class="text-2xl font-black text-gray-800 mb-6">Media Manager</h2>
+                    <p data-i18n="adm_media_sub" class="text-sm text-gray-500 mb-6">Paste the image or video URLs below to update them across the website instantly. Leave blank to use the default from config.js.</p>
                     
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <!-- Booking Page -->
                         <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
-                            <h3 class="font-black text-gray-800 mb-4 border-b pb-2">📦 Booking Page</h3>
+                            <h3 data-i18n="adm_book_page" class="font-black text-gray-800 mb-4 border-b pb-2">📦 Booking Page</h3>
                             <div><label class="block text-xs font-bold text-gray-600 mb-1">Hero Image URL</label><input type="text" id="mediaBooking" class="w-full border rounded-lg p-2 text-sm outline-none focus:border-gray-800"></div>
                         </div>
 
                         <!-- About Page -->
                         <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
-                            <h3 class="font-black text-gray-800 mb-4 border-b pb-2">ℹ️ About Page</h3>
+                            <h3 data-i18n="adm_about_page" class="font-black text-gray-800 mb-4 border-b pb-2">ℹ️ About Page</h3>
                             <div class="space-y-3">
                                 <div><label class="block text-xs font-bold text-gray-600 mb-1">Main Image / Video URL</label><input type="text" id="mediaAboutMain" class="w-full border rounded-lg p-2 text-sm outline-none focus:border-gray-800"></div>
                                 <div><label class="block text-xs font-bold text-gray-600 mb-1">Gallery Image 1</label><input type="text" id="mediaGal1" class="w-full border rounded-lg p-2 text-sm outline-none focus:border-gray-800"></div>
@@ -208,7 +214,7 @@
 
                         <!-- Contact Page -->
                         <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 md:col-span-2">
-                            <h3 class="font-black text-gray-800 mb-4 border-b pb-2">📞 Contact Page</h3>
+                            <h3 data-i18n="adm_contact_page" class="font-black text-gray-800 mb-4 border-b pb-2">📞 Contact Page</h3>
                             <div class="grid grid-cols-2 gap-4">
                                 <div><label class="block text-xs font-bold text-gray-600 mb-1">Left Floating Image</label><input type="text" id="mediaContactLeft" class="w-full border rounded-lg p-2 text-sm outline-none focus:border-gray-800"></div>
                                 <div><label class="block text-xs font-bold text-gray-600 mb-1">Right Floating Image</label><input type="text" id="mediaContactRight" class="w-full border rounded-lg p-2 text-sm outline-none focus:border-gray-800"></div>
@@ -216,12 +222,12 @@
                         </div>
                     </div>
                     
-                    <button onclick="saveMedia()" class="mt-6 bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-8 rounded-lg transition shadow-lg">Save All Media</button>
+                    <button onclick="saveMedia()" data-i18n="adm_save_media" class="mt-6 bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-8 rounded-lg transition shadow-lg">Save All Media</button>
                 </div>
 
                 <!-- 7. SETTINGS TAB -->
                 <div id="tab-settings" class="hidden max-w-xl">
-                    <h2 class="text-2xl font-black text-gray-800 mb-6">App Settings</h2>
+                    <h2 data-i18n="adm_settings" class="text-2xl font-black text-gray-800 mb-6">App Settings</h2>
                     <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-8">
                         <h3 class="font-black text-gray-800 mb-4 border-b pb-2">Pricing Settings</h3>
                         <div class="grid grid-cols-2 gap-4">
@@ -230,7 +236,7 @@
                             <div><label class="block text-xs font-bold text-gray-600 mb-1">Price per Min</label><input type="number" id="setMin" class="w-full border rounded-lg p-2 text-sm font-bold"></div>
                             <div><label class="block text-xs font-bold text-gray-600 mb-1">Fuel Surcharge (0.12)</label><input type="number" step="0.01" id="setFuel" class="w-full border rounded-lg p-2 text-sm font-bold"></div>
                         </div>
-                        <button onclick="savePricing()" class="mt-4 bg-gray-800 hover:bg-gray-900 text-white font-bold py-2 px-6 rounded-lg text-sm transition">Save Pricing</button>
+                        <button onclick="savePricing()" data-i18n="adm_save_pricing" class="mt-4 bg-gray-800 hover:bg-gray-900 text-white font-bold py-2 px-6 rounded-lg text-sm transition">Save Pricing</button>
                     </div>
                     <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
                         <h3 class="font-black text-gray-800 mb-4 border-b pb-2">Contact Details</h3>
@@ -239,7 +245,7 @@
                             <div><label class="block text-xs font-bold text-gray-600 mb-1">Support Email</label><input type="text" id="setEmail" class="w-full border rounded-lg p-2 text-sm font-bold"></div>
                             <div><label class="block text-xs font-bold text-gray-600 mb-1">Office Address</label><input type="text" id="setAddress" class="w-full border rounded-lg p-2 text-sm font-bold"></div>
                         </div>
-                        <button onclick="saveContact()" class="mt-4 bg-gray-800 hover:bg-gray-900 text-white font-bold py-2 px-6 rounded-lg text-sm transition">Save Contacts</button>
+                        <button onclick="saveContact()" data-i18n="adm_save_contacts" class="mt-4 bg-gray-800 hover:bg-gray-900 text-white font-bold py-2 px-6 rounded-lg text-sm transition">Save Contacts</button>
                     </div>
                 </div>
             </section>
@@ -251,7 +257,6 @@
         const SUPABASE_ANON_KEY = 'sb_publishable_8wr6hRZobbbHkQMsI75y8w_7uVmkND1'; 
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        // 🚀 Apply central images
         document.getElementById('loginLogo').src = SITE_CONFIG.images.logo;
         document.getElementById('navLogo').src = SITE_CONFIG.images.logo;
 
@@ -302,7 +307,7 @@
             if (tab === 'orders') fetchOrders();
             if (tab === 'drivers') fetchDrivers();
             if (tab === 'cancels') loadCancellations();
-            if (tab === 'media') loadMediaSettings(); // 🚀 Added Media Manager
+            if (tab === 'media') loadMediaSettings();
             if (tab === 'settings') loadSettings();
             if (tab === 'map') {
                 if (!mapInstance) {
@@ -315,21 +320,21 @@
             }
         }
 
-        // --- FETCH ORDERS & UPDATE MAP ---
         async function fetchOrders() {
             const { data } = await db.from('orders').select('*').order('created_at', { ascending: false });
             if(!data) return;
+            const lang = localStorage.getItem('bw_lang') || 'en';
             
             const tbody = document.getElementById('ordersBody');
             tbody.innerHTML = '';
             data.forEach(order => {
                 let statusBadge;
-                if (order.status === 'pending') statusBadge = '<span class="text-orange-500 font-bold">Pending</span>';
-                else if (order.status === 'accepted') statusBadge = '<span class="text-blue-500 font-bold">In Transit</span>';
-                else if (order.status === 'delivered') statusBadge = '<span class="text-green-500 font-bold">Delivered</span>';
-                else if (order.status === 'client_cancelled') statusBadge = '<span class="text-red-500 font-bold">Cancelled by Client</span>';
-                else if (order.status === 'cancelled') statusBadge = '<span class="text-red-600 font-bold">Cancelled by Admin</span>';
-                else if (order.status === 'driver_cancelled') statusBadge = '<span class="text-red-600 font-bold">Cancelled by Driver</span>';
+                if (order.status === 'pending') statusBadge = `<span class="text-orange-500 font-bold">${translations[lang].adm_pending}</span>`;
+                else if (order.status === 'accepted') statusBadge = `<span class="text-blue-500 font-bold">${translations[lang].adm_in_transit}</span>`;
+                else if (order.status === 'delivered') statusBadge = `<span class="text-green-500 font-bold">${translations[lang].adm_delivered}</span>`;
+                else if (order.status === 'client_cancelled') statusBadge = `<span class="text-red-500 font-bold">${translations[lang].adm_cancelled_client}</span>`;
+                else if (order.status === 'cancelled') statusBadge = `<span class="text-red-600 font-bold">${translations[lang].adm_cancelled_admin}</span>`;
+                else if (order.status === 'driver_cancelled') statusBadge = `<span class="text-red-600 font-bold">${translations[lang].adm_cancelled_driver}</span>`;
                 else statusBadge = `<span class="text-gray-500 font-bold">${order.status}</span>`;
 
                 const isCancelled = ['cancelled','client_cancelled','driver_cancelled'].includes(order.status);
@@ -349,9 +354,9 @@
 
                 let action = '';
                 if (order.status === 'pending') {
-                    action = `<button onclick="cancelOrder(${order.id})" class="text-red-500 font-bold text-xs">Cancel</button>`;
+                    action = `<button onclick="cancelOrder(${order.id})" class="text-red-500 font-bold text-xs">${translations[lang].adm_cancel_btn}</button>`;
                 } else if (order.status === 'accepted') {
-                    action = `<button onclick="reassignOrder(${order.id})" class="text-orange-500 font-bold text-xs">Reassign</button>`;
+                    action = `<button onclick="reassignOrder(${order.id})" class="text-orange-500 font-bold text-xs">${translations[lang].adm_reassign_btn}</button>`;
                 }
 
                 let driverCell;
@@ -414,7 +419,6 @@
             } 
         }
 
-        // --- DRIVER APPLICATIONS ---
         async function fetchDrivers() {
             const { data } = await db.from('drivers').select('*').order('created_at', { ascending: false });
             const grid = document.getElementById('driversGrid');
@@ -441,7 +445,6 @@
         }
         window.toggleDriver = async (id, status) => { await db.from('drivers').update({ is_approved: status }).eq('id', id); fetchDrivers(); }
 
-        // --- 🚀 CANCELLATIONS AUDIT ---
         async function loadCancellations() {
             const { data, error } = await db
                 .from('orders')
@@ -510,7 +513,6 @@
             document.getElementById('badgeCancels').classList.remove('hidden');
         }
 
-        // --- 🚀 MEDIA MANAGER ---
         async function loadMediaSettings() {
             const { data } = await db.from('site_settings').select('*').eq('id', 1).single();
             if (data) {
@@ -540,9 +542,7 @@
             else alert("Media updated successfully! Refresh the client pages to see the changes.");
         }
 
-        // --- PASSWORD RESETS ---
         let foundDriver = null;
-
         document.getElementById('searchDriverReset').addEventListener('input', async function() {
             const query = this.value.trim();
             const resultBox = document.getElementById('driverResetResult');
@@ -610,7 +610,6 @@
             }
         }
 
-        // --- SETTINGS ---
         async function loadSettings() {
             const { data } = await db.from('settings').select('*').eq('id', 1).single();
             if (data) {
@@ -629,12 +628,10 @@
             alert("Contact details updated!");
         }
 
-        // --- REAL-TIME UPDATES ---
         db.channel('admin-live')
             .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => { fetchOrders(); })
             .subscribe();
 
-        // 🚀 Toast when a driver cancels a delivery
         db.channel('admin-driver-cancels')
             .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, payload => {
                 const o = payload.new;

@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="./config.js"></script>
+    <script src="./lang.js"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
@@ -22,42 +23,47 @@
             <img id="navLogo" alt="Big Waves Logo" class="h-10 w-auto rounded-xl shadow-lg shadow-brandTeal/30 bg-white object-contain">
             <div><h1 class="text-lg font-black text-white tracking-tighter leading-none">BIG WAVES</h1><p class="text-[10px] text-brandTeal font-bold tracking-widest uppercase mt-1">Driver Portal</p></div>
         </div>
-        <div class="flex gap-3">
-            <a href="index.html" class="text-xs bg-gray-700 hover:bg-gray-600 border border-gray-600 px-4 py-2 rounded-lg text-white font-semibold transition">Client App</a>
-            <button id="logoutBtn" class="hidden text-xs bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg text-white font-bold transition">Logout</button>
+        <div class="flex items-center gap-3">
+            <!-- LANGUAGE TOGGLE -->
+            <div class="flex items-center bg-gray-900 rounded-lg p-1 border border-gray-700">
+                <button id="btn-en" onclick="setLanguage('en')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">EN</button>
+                <button id="btn-fr" onclick="setLanguage('fr')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">FR</button>
+            </div>
+            <a href="index.html" class="text-xs bg-gray-700 hover:bg-gray-600 border border-gray-600 px-4 py-2 rounded-lg text-white font-semibold transition hidden md:block">Client App</a>
+            <button id="logoutBtn" data-i18n="nav_logout" class="hidden text-xs bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg text-white font-bold transition">Logout</button>
         </div>
     </header>
 
     <div id="authScreen" class="flex-1 flex items-center justify-center p-4">
         <div class="bg-darkCard w-full max-w-md p-8 rounded-2xl shadow-2xl border border-gray-700">
             <div class="flex mb-6 border-b border-gray-700">
-                <button id="tabLogin" onclick="switchTab('login')" class="flex-1 pb-3 text-white font-bold border-b-2 border-brandTeal">Login</button>
-                <button id="tabSignup" onclick="switchTab('signup')" class="flex-1 pb-3 text-gray-500 font-bold border-b-2 border-transparent hover:text-white transition">Sign Up</button>
+                <button id="tabLogin" data-i18n="dr_login" onclick="switchTab('login')" class="flex-1 pb-3 text-white font-bold border-b-2 border-brandTeal">Login</button>
+                <button id="tabSignup" data-i18n="dr_signup" onclick="switchTab('signup')" class="flex-1 pb-3 text-gray-500 font-bold border-b-2 border-transparent hover:text-white transition">Sign Up</button>
             </div>
 
             <form id="loginForm" class="space-y-4">
-                <div><label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Driver ID</label><input type="text" id="loginId" required placeholder="BW-XXXXX" class="w-full bg-gray-900 border border-gray-700 rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-brandTeal outline-none"></div>
-                <div><label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Password</label><input type="password" id="loginPass" required placeholder="••••••••" class="w-full bg-gray-900 border border-gray-700 rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-brandTeal outline-none"></div>
-                <button type="submit" class="w-full bg-brandTeal text-white font-black py-3.5 rounded-xl hover:bg-sky-500 transition mt-2">Log In</button>
+                <div><label data-i18n="dr_id" class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Driver ID</label><input type="text" id="loginId" required placeholder="BW-XXXXX" class="w-full bg-gray-900 border border-gray-700 rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-brandTeal outline-none"></div>
+                <div><label data-i18n="dr_pass" class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Password</label><input type="password" id="loginPass" required placeholder="••••••••" class="w-full bg-gray-900 border border-gray-700 rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-brandTeal outline-none"></div>
+                <button type="submit" data-i18n="dr_btn_login" class="w-full bg-brandTeal text-white font-black py-3.5 rounded-xl hover:bg-sky-500 transition mt-2">Log In</button>
                 <p id="loginMsg" class="text-center text-xs font-bold text-red-400 mt-2 hidden"></p>
             </form>
 
             <form id="signupForm" class="space-y-3 hidden max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
-                <div><label class="block text-xs font-bold text-gray-400 mb-1">Profile Photo</label><input type="file" id="regPhoto" accept="image/*" capture="user" required class="w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-gray-700 file:text-white"></div>
-                <div><label class="block text-xs font-bold text-gray-400 mb-1">Full Name</label><input type="text" id="regName" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
-                <div><label class="block text-xs font-bold text-gray-400 mb-1">Date of Birth</label><input type="date" id="regDob" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
-                <div><label class="block text-xs font-bold text-gray-400 mb-1">Phone Number</label><input type="tel" id="regPhone" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
-                <div><label class="block text-xs font-bold text-gray-400 mb-1">Email Address</label><input type="email" id="regEmail" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
-                <div><label class="block text-xs font-bold text-gray-400 mb-1">Current Address</label><input type="text" id="regAddress" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
-                <div><label class="block text-xs font-bold text-gray-400 mb-1">ID Card Number</label><input type="text" id="regIdNum" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                <div><label data-i18n="dr_profile_photo" class="block text-xs font-bold text-gray-400 mb-1">Profile Photo</label><input type="file" id="regPhoto" accept="image/*" capture="user" required class="w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-gray-700 file:text-white"></div>
+                <div><label data-i18n="dr_fullname" class="block text-xs font-bold text-gray-400 mb-1">Full Name</label><input type="text" id="regName" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                <div><label data-i18n="dr_dob" class="block text-xs font-bold text-gray-400 mb-1">Date of Birth</label><input type="date" id="regDob" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                <div><label data-i18n="dr_phone" class="block text-xs font-bold text-gray-400 mb-1">Phone Number</label><input type="tel" id="regPhone" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                <div><label data-i18n="dr_email" class="block text-xs font-bold text-gray-400 mb-1">Email Address</label><input type="email" id="regEmail" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                <div><label data-i18n="dr_address" class="block text-xs font-bold text-gray-400 mb-1">Current Address</label><input type="text" id="regAddress" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                <div><label data-i18n="dr_id_num" class="block text-xs font-bold text-gray-400 mb-1">ID Card Number</label><input type="text" id="regIdNum" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
                 <div class="grid grid-cols-2 gap-2">
-                    <div><label class="block text-xs font-bold text-gray-400 mb-1">ID Issue Date</label><input type="date" id="regIdIssue" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
-                    <div><label class="block text-xs font-bold text-gray-400 mb-1">ID Expiry Date</label><input type="date" id="regIdExpiry" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                    <div><label data-i18n="dr_id_issue" class="block text-xs font-bold text-gray-400 mb-1">ID Issue Date</label><input type="date" id="regIdIssue" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                    <div><label data-i18n="dr_id_expiry" class="block text-xs font-bold text-gray-400 mb-1">ID Expiry Date</label><input type="date" id="regIdExpiry" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
                 </div>
-                <div><label class="block text-xs font-bold text-gray-400 mb-1">Upload ID Front</label><input type="file" id="regIdFront" accept="image/*" capture="environment" required class="w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-gray-700 file:text-white"></div>
-                <div><label class="block text-xs font-bold text-gray-400 mb-1">Upload ID Back</label><input type="file" id="regIdBack" accept="image/*" capture="environment" required class="w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-gray-700 file:text-white"></div>
-                <div><label class="block text-xs font-bold text-gray-400 mb-1">Password</label><input type="password" id="regPass" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
-                <button type="submit" id="regBtn" class="w-full bg-brandOrange text-white font-black py-3.5 rounded-xl hover:bg-orange-500 transition mt-4">Submit Application</button>
+                <div><label data-i18n="dr_id_front" class="block text-xs font-bold text-gray-400 mb-1">Upload ID Front</label><input type="file" id="regIdFront" accept="image/*" capture="environment" required class="w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-gray-700 file:text-white"></div>
+                <div><label data-i18n="dr_id_back" class="block text-xs font-bold text-gray-400 mb-1">Upload ID Back</label><input type="file" id="regIdBack" accept="image/*" capture="environment" required class="w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-gray-700 file:text-white"></div>
+                <div><label data-i18n="dr_pass" class="block text-xs font-bold text-gray-400 mb-1">Password</label><input type="password" id="regPass" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                <button type="submit" id="regBtn" data-i18n="dr_btn_submit" class="w-full bg-brandOrange text-white font-black py-3.5 rounded-xl hover:bg-orange-500 transition mt-4">Submit Application</button>
                 <p id="signupMsg" class="text-center text-xs font-bold mt-2 hidden"></p>
             </form>
         </div>
@@ -66,27 +72,27 @@
     <div id="dashboardScreen" class="hidden flex-1 flex-col">
         <div class="p-4 bg-darkCard border-b border-gray-700 flex justify-between items-center sticky top-[73px] z-40">
             <div>
-                <p class="font-bold text-white">Welcome, <span id="driverNameDisplay" class="text-brandTeal">Driver</span></p>
-                <p class="text-xs text-gray-400" id="statusSub">Waiting for admin approval...</p>
+                <p class="font-bold text-white"><span data-i18n="dr_welcome">Welcome,</span> <span id="driverNameDisplay" class="text-brandTeal">Driver</span></p>
+                <p class="text-xs text-gray-400" id="statusSub" data-i18n="dr_waiting">Waiting for admin approval...</p>
             </div>
-            <button id="toggleOnlineBtn" class="hidden bg-green-500 hover:bg-green-600 text-white font-black py-2.5 px-6 rounded-xl transition shadow-lg">GO ONLINE</button>
+            <button id="toggleOnlineBtn" data-i18n="dr_go_online" class="hidden bg-green-500 hover:bg-green-600 text-white font-black py-2.5 px-6 rounded-xl transition shadow-lg">GO ONLINE</button>
         </div>
         <main class="flex-1 p-4 max-w-lg mx-auto w-full flex flex-col gap-4 pb-12">
             <div id="pendingApprovalMsg" class="text-center mt-20">
                 <span class="text-6xl block mb-6">⏳</span>
-                <p class="font-black text-xl text-white">Account Under Review</p>
-                <p class="text-sm text-gray-400 mt-2 max-w-xs mx-auto">Your documents are being verified. You will be able to go online once approved.</p>
+                <p data-i18n="dr_pending_title" class="font-black text-xl text-white">Account Under Review</p>
+                <p data-i18n="dr_pending_sub" class="text-sm text-gray-400 mt-2 max-w-xs mx-auto">Your documents are being verified. You will be able to go online once approved.</p>
             </div>
             
             <div id="offlineMsg" class="text-center mt-20 hidden">
                 <span class="text-6xl block mb-6">💤</span>
-                <p class="font-black text-xl text-white">You are currently Offline</p>
-                <p class="text-sm text-gray-400 mt-2 max-w-xs mx-auto">Click "GO ONLINE" at the top right to start receiving new delivery requests.</p>
+                <p data-i18n="dr_offline_title" class="font-black text-xl text-white">You are currently Offline</p>
+                <p data-i18n="dr_offline_sub" class="text-sm text-gray-400 mt-2 max-w-xs mx-auto">Click "GO ONLINE" at the top right to start receiving new delivery requests.</p>
             </div>
 
             <div id="driverTabs" class="hidden flex gap-2 mb-4">
-                <button onclick="switchDriverTab('available')" id="dtab-available" class="flex-1 py-2 rounded-lg font-bold text-sm bg-brandTeal text-white">Available</button>
-                <button onclick="switchDriverTab('history')" id="dtab-history" class="flex-1 py-2 rounded-lg font-bold text-sm bg-gray-800 text-gray-400 hover:text-white transition">My Deliveries</button>
+                <button onclick="switchDriverTab('available')" id="dtab-available" data-i18n="dr_tab_available" class="flex-1 py-2 rounded-lg font-bold text-sm bg-brandTeal text-white">Available</button>
+                <button onclick="switchDriverTab('history')" id="dtab-history" data-i18n="dr_tab_history" class="flex-1 py-2 rounded-lg font-bold text-sm bg-gray-800 text-gray-400 hover:text-white transition">My Deliveries</button>
             </div>
 
             <div id="requestsContainer" class="hidden space-y-4"></div>
@@ -228,7 +234,7 @@
 
             if (data.is_approved) {
                 document.getElementById('pendingApprovalMsg').classList.add('hidden');
-                document.getElementById('statusSub').innerText = "You are offline";
+                document.getElementById('statusSub').innerText = translations[localStorage.getItem('bw_lang') || 'en'].dr_offline_status;
                 document.getElementById('toggleOnlineBtn').classList.remove('hidden');
                 document.getElementById('driverTabs').classList.remove('hidden');
                 
@@ -244,7 +250,7 @@
 
                 listenForClientCancel();
             } else {
-                document.getElementById('statusSub').innerText = "Account Pending Approval";
+                document.getElementById('statusSub').innerText = translations[localStorage.getItem('bw_lang') || 'en'].dr_pending_status;
             }
         });
 
@@ -269,23 +275,24 @@
             document.getElementById('requestsContainer').classList.add('hidden');
             document.getElementById('driverTabs').classList.add('hidden');
             document.getElementById('offlineMsg').classList.add('hidden');
+            const lang = localStorage.getItem('bw_lang') || 'en';
 
             const activeDiv = document.getElementById('activeDelivery');
             activeDiv.innerHTML = `
                 <div class="bg-gray-800 rounded-2xl p-6 border border-gray-700 shadow-2xl">
                     <div class="flex justify-between items-start mb-6 pb-6 border-b border-gray-700">
-                        <div><p class="text-xs text-gray-400 font-bold uppercase mb-1">Order ID</p><p class="text-white font-black text-xl">#BW-${order.id}</p></div>
-                        <div class="text-right bg-green-900/30 p-3 rounded-xl border border-green-500/30"><p class="text-xs text-green-400 font-bold uppercase mb-1">Collect Cash</p><p class="text-green-400 font-black text-2xl">${order.price_fcfa} FCFA</p></div>
+                        <div><p class="text-xs text-gray-400 font-bold uppercase mb-1">${translations[lang].dr_order_id}</p><p class="text-white font-black text-xl">#BW-${order.id}</p></div>
+                        <div class="text-right bg-green-900/30 p-3 rounded-xl border border-green-500/30"><p class="text-xs text-green-400 font-bold uppercase mb-1">${translations[lang].dr_collect_cash}</p><p class="text-green-400 font-black text-2xl">${order.price_fcfa} FCFA</p></div>
                     </div>
                     <div class="flex justify-between items-center bg-gray-900 p-3 rounded-xl border border-gray-700 mb-6">
                         <p class="text-white font-bold font-mono text-lg">${order.receiver_phone}</p>
-                        <a href="tel:${order.receiver_phone}" class="bg-brandTeal text-white px-5 py-2 rounded-lg font-bold shadow-lg">📞 Call</a>
+                        <a href="tel:${order.receiver_phone}" class="bg-brandTeal text-white px-5 py-2 rounded-lg font-bold shadow-lg">📞 ${translations[lang].dr_call}</a>
                     </div>
                     <div class="relative mb-6"><div id="driverMap" style="height:250px; border-radius:0.5rem;"></div></div>
                     <div class="flex gap-3">
                         <button onclick="cancelRequestById(${order.id})" class="bg-gray-700 text-white px-4 py-4 rounded-xl">✖</button>
-                        <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(order.dropoff_address)}" target="_blank" class="flex-1 bg-blue-600 text-white font-black py-4 rounded-xl text-center">Maps</a>
-                        <button onclick="completeDelivery()" class="flex-1 bg-green-500 text-white font-black py-4 rounded-xl">Delivered</button>
+                        <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(order.dropoff_address)}" target="_blank" class="flex-1 bg-blue-600 text-white font-black py-4 rounded-xl text-center">${translations[lang].dr_maps}</a>
+                        <button onclick="completeDelivery()" class="flex-1 bg-green-500 text-white font-black py-4 rounded-xl">${translations[lang].dr_delivered}</button>
                     </div>
                 </div>
             `;
@@ -327,11 +334,12 @@
 
         function initDriverDashboard() {
             const toggleBtn = document.getElementById('toggleOnlineBtn');
+            const lang = localStorage.getItem('bw_lang') || 'en';
             toggleBtn.addEventListener('click', () => {
                 isOnline = !isOnline;
                 if (isOnline) {
-                    document.getElementById('statusSub').innerText = "Listening for new requests...";
-                    toggleBtn.innerText = "GO OFFLINE"; 
+                    document.getElementById('statusSub').innerText = translations[lang].dr_listening;
+                    toggleBtn.innerText = translations[lang].dr_go_offline; 
                     toggleBtn.className = "bg-red-500 hover:bg-red-400 text-white font-black py-2.5 px-6 rounded-xl transition shadow-lg shadow-red-500/30";
                     
                     document.getElementById('offlineMsg').classList.add('hidden');
@@ -342,8 +350,8 @@
                     listenForOrders();
                     playPing();
                 } else {
-                    document.getElementById('statusSub').innerText = "You are offline";
-                    toggleBtn.innerText = "GO ONLINE"; 
+                    document.getElementById('statusSub').innerText = translations[lang].dr_offline_status;
+                    toggleBtn.innerText = translations[lang].dr_go_online; 
                     toggleBtn.className = "bg-green-500 hover:bg-green-600 text-white font-black py-2.5 px-6 rounded-xl transition shadow-lg";
                     
                     document.getElementById('requestsContainer').classList.add('hidden');
@@ -431,21 +439,22 @@
             
             const container = document.getElementById('historyContainer');
             container.innerHTML = '';
+            const lang = localStorage.getItem('bw_lang') || 'en';
 
             if (error) { container.innerHTML = `<p class="text-center text-red-500 mt-10">Error: ${error.message}</p>`; return; }
-            if (!data || data.length === 0) { container.innerHTML = '<p class="text-center text-gray-500 mt-10">No deliveries yet.</p>'; return; }
+            if (!data || data.length === 0) { container.innerHTML = `<p class="text-center text-gray-500 mt-10">${translations[lang].dr_no_deliv}</p>`; return; }
 
             data.forEach(order => {
                 let badge = '', actionBtn = '';
                 if (order.status === 'accepted') {
-                    badge = '<span class="text-blue-500 text-xs font-bold">In Transit</span>';
-                    actionBtn = `<button onclick="cancelRequestById(${order.id})" class="mt-2 text-xs bg-red-900/50 hover:bg-red-800 text-red-200 font-bold py-1 px-3 rounded border border-red-700 transition w-full">Cancel / Reassign</button>`;
+                    badge = `<span class="text-blue-500 text-xs font-bold">${translations[lang].dr_in_transit}</span>`;
+                    actionBtn = `<button onclick="cancelRequestById(${order.id})" class="mt-2 text-xs bg-red-900/50 hover:bg-red-800 text-red-200 font-bold py-1 px-3 rounded border border-red-700 transition w-full">${translations[lang].dr_cancel}</button>`;
                 } else if (order.status === 'delivered') {
-                    badge = '<span class="text-green-500 text-xs font-bold">Delivered</span>';
+                    badge = `<span class="text-green-500 text-xs font-bold">${translations[lang].dr_delivered}</span>`;
                 } else if (order.status === 'client_cancelled') {
-                    badge = '<span class="text-red-500 text-xs font-bold">Cancelled (Client)</span>';
+                    badge = `<span class="text-red-500 text-xs font-bold">${translations[lang].dr_cancelled_client}</span>`;
                 } else if (order.status === 'driver_cancelled') {
-                    badge = '<span class="text-orange-500 text-xs font-bold">Cancelled (You)</span>';
+                    badge = `<span class="text-orange-500 text-xs font-bold">${translations[lang].dr_cancelled_you}</span>`;
                 }
                 
                 container.innerHTML += `
@@ -467,6 +476,7 @@
         function addOrderToUI(order) {
             if (currentActiveOrderId || !isOnline) return;
             if(document.getElementById(`order-card-${order.id}`)) return;
+            const lang = localStorage.getItem('bw_lang') || 'en';
             
             const safeLandmark = order.landmark ? order.landmark : '';
             const card = document.createElement('div');
@@ -478,13 +488,13 @@
                     <div><p class="text-2xl font-black text-green-400">${order.price_fcfa} FCFA</p><p class="text-xs text-gray-400 font-bold mt-1">Est. ${order.distance_km} km • ${order.duration_min} mins</p></div>
                 </div>
                 <div class="mb-4">
-                    <p class="text-[10px] text-gray-400 font-bold uppercase">Pickup: <span class="text-gray-200">${order.pickup_address}</span></p>
-                    <p class="text-[10px] text-gray-400 font-bold uppercase mt-2">Dropoff: <span class="text-gray-200">${order.dropoff_address}</span></p>
+                    <p class="text-[10px] text-gray-400 font-bold uppercase">${translations[lang].pickup_label}: <span class="text-gray-200">${order.pickup_address}</span></p>
+                    <p class="text-[10px] text-gray-400 font-bold uppercase mt-2">${translations[lang].dropoff_label}: <span class="text-gray-200">${order.dropoff_address}</span></p>
                     ${safeLandmark ? `<p class="text-xs text-brandTeal font-bold mt-1">${safeLandmark}</p>` : ''}
                 </div>
                 <div class="flex gap-3">
-                    <button class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 rounded-xl transition" onclick="document.getElementById('order-card-${order.id}').remove()">Reject</button>
-                    <button class="flex-[2] bg-brandTeal hover:bg-sky-500 text-white font-black py-3 rounded-xl transition" onclick="acceptRequest(${order.id}, '${order.price_fcfa}', '${order.receiver_phone}', '${safeLandmark}', '${order.dropoff_address}', ${order.dropoff_lat}, ${order.dropoff_lng})">Accept</button>
+                    <button class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 rounded-xl transition" onclick="document.getElementById('order-card-${order.id}').remove()">${translations[lang].dr_reject}</button>
+                    <button class="flex-[2] bg-brandTeal hover:bg-sky-500 text-white font-black py-3 rounded-xl transition" onclick="acceptRequest(${order.id}, '${order.price_fcfa}', '${order.receiver_phone}', '${safeLandmark}', '${order.dropoff_address}', ${order.dropoff_lat}, ${order.dropoff_lng})">${translations[lang].dr_accept}</button>
                 </div>
             `;
             document.getElementById('requestsContainer').prepend(card);
@@ -543,15 +553,12 @@
             alert("Delivery Complete!"); location.reload();
         }
 
-        // 🚀 Driver cancel — preserves cancelling driver's name for admin audit,
-        // then re-broadcasts the order to the pool.
         async function cancelRequestById(orderId) {
             if (!confirm("Cancel this delivery? The admin will be notified and the order will be reassigned to other drivers.")) return;
 
             const cancellingDriverName = currentDriver.full_name;
             const cancellingDriverPhone = currentDriver.phone;
 
-            // Step 1: record the cancel event with the driver's identity
             const { error } = await db.from('orders').update({ 
                 status: 'driver_cancelled',
                 cancelled_at: new Date().toISOString(),
@@ -567,7 +574,6 @@
 
             if (error) { alert("Cancel failed: " + error.message); return; }
 
-            // Step 2: return it to the pool
             await db.from('orders').update({ 
                 status: 'pending',
                 target_driver_phone: null,

@@ -8,6 +8,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="./config.js"></script>
+    <script src="./lang.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
     
     <script>
@@ -29,16 +30,21 @@
             </div>
             
             <nav class="hidden md:flex gap-6 text-sm font-semibold text-gray-300 items-center">
-                <a href="index.html" id="nav-book" class="hover:text-white transition">Book Delivery</a>
-                <a href="#" onclick="showPublicTracking()" id="nav-track" class="hover:text-white transition">Track Delivery</a>
-                <a href="about.html" class="hover:text-white transition">About Us</a>
-                <a href="contact.html" class="hover:text-white transition">Contact</a>
-                <a href="driver.html" class="hover:text-white transition">Driver Portal</a>
-                <a href="admin.html" class="hover:text-white transition">Admin</a>
+                <a href="index.html" data-i18n="nav_book" class="hover:text-white transition">Book Delivery</a>
+                <a href="#" onclick="showPublicTracking()" data-i18n="nav_track" class="hover:text-white transition">Track Delivery</a>
+                <a href="about.html" data-i18n="nav_about" class="hover:text-white transition">About Us</a>
+                <a href="contact.html" data-i18n="nav_contact" class="hover:text-white transition">Contact</a>
+                <a href="driver.html" data-i18n="nav_driver" class="hover:text-white transition">Driver Portal</a>
+                <a href="admin.html" data-i18n="nav_admin" class="hover:text-white transition">Admin</a>
             </nav>
 
             <div class="flex items-center gap-3 shrink-0">
-                <button id="logoutBtn" class="hidden text-xs bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg font-bold transition">Logout</button>
+                <!-- 🚀 LANGUAGE TOGGLE -->
+                <div class="flex items-center bg-gray-900 rounded-lg p-1 border border-gray-700">
+                    <button id="btn-en" onclick="setLanguage('en')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">EN</button>
+                    <button id="btn-fr" onclick="setLanguage('fr')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">FR</button>
+                </div>
+                <button id="logoutBtn" data-i18n="nav_logout" class="hidden text-xs bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg font-bold transition">Logout</button>
             </div>
         </div>
     </header>
@@ -47,20 +53,20 @@
 
         <!-- Public Tracking Screen (Search) -->
         <div id="publicTrackingScreen" class="hidden w-full max-w-md mt-12 p-8 bg-white rounded-2xl shadow-xl border border-gray-100">
-            <h2 class="text-2xl font-black text-brandNavy mb-2 text-center">Track Your Delivery</h2>
-            <p class="text-gray-500 text-sm text-center mb-6">Enter the tracking code provided when you booked.</p>
+            <h2 data-i18n="track_title" class="text-2xl font-black text-brandNavy mb-2 text-center">Track Your Delivery</h2>
+            <p data-i18n="track_sub" class="text-gray-500 text-sm text-center mb-6">Enter the tracking code provided when you booked.</p>
             <form id="trackForm" class="space-y-4">
                 <input type="text" id="trackingInput" required placeholder="e.g. BW-84920" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-center text-lg font-black tracking-widest focus:ring-2 focus:ring-brandTeal outline-none uppercase">
-                <button type="submit" class="w-full bg-brandNavy text-white font-bold py-3.5 rounded-xl hover:bg-gray-900 transition">Find Delivery</button>
-                <p id="trackError" class="text-red-500 text-center text-sm font-bold hidden">Delivery not found. Check the code.</p>
+                <button type="submit" data-i18n="btn_find" class="w-full bg-brandNavy text-white font-bold py-3.5 rounded-xl hover:bg-gray-900 transition">Find Delivery</button>
+                <p id="trackError" data-i18n="track_error" class="text-red-500 text-center text-sm font-bold hidden">Delivery not found. Check the code.</p>
             </form>
         </div>
 
         <!-- Auth Screen -->
         <div id="authScreen" class="w-full max-w-md mt-12 p-8 bg-white rounded-2xl shadow-xl border border-gray-100">
             <div class="text-center mb-8">
-                <h2 class="text-3xl font-black text-brandNavy mb-2">Welcome Back</h2>
-                <p class="text-gray-500 text-sm">Login or create an account to start sending packages.</p>
+                <h2 data-i18n="welcome_back" class="text-3xl font-black text-brandNavy mb-2">Welcome Back</h2>
+                <p data-i18n="welcome_sub" class="text-gray-500 text-sm">Login or create an account to start sending packages.</p>
             </div>
             <form id="loginForm" class="space-y-4">
                 <div id="signupFields" class="space-y-4 hidden border-b border-gray-100 pb-4 mb-4">
@@ -69,15 +75,18 @@
                     <div><label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Home Address</label><input type="text" id="regAddress" placeholder="e.g. Bonapriso, Douala" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
                 </div>
 
-                <div><label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Email Address</label><input type="email" id="loginEmail" required placeholder="you@example.com" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
-                <div><label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Password</label><input type="password" id="loginPassword" required placeholder="••••••••" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
+                <div><label data-i18n="email_label" class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Email Address</label><input type="email" id="loginEmail" required placeholder="you@example.com" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
+                <div><label data-i18n="password_label" class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Password</label><input type="password" id="loginPassword" required placeholder="••••••••" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
                 
                 <div class="flex justify-end mt-1">
-                    <button type="button" onclick="forgotPassword()" class="text-xs text-brandTeal font-bold hover:underline">Forgot Password?</button>
+                    <button type="button" data-i18n="forgot_pass" onclick="forgotPassword()" class="text-xs text-brandTeal font-bold hover:underline">Forgot Password?</button>
                 </div>
 
-                <div class="flex items-start gap-3 mt-2"><input type="checkbox" id="termsCheck" required class="mt-1 w-5 h-5 text-brandTeal border-gray-300 rounded focus:ring-brandTeal cursor-pointer"><label for="termsCheck" class="text-xs text-gray-500 leading-tight cursor-pointer">I agree to the Terms & Conditions.</label></div>
-                <div class="flex gap-3 pt-2"><button type="button" id="signupBtn" onclick="toggleAuthMode(true)" class="flex-1 bg-white border-2 border-gray-200 text-gray-700 font-bold py-3 rounded-xl hover:bg-gray-50 transition">Sign Up</button><button type="submit" id="loginBtn" class="flex-1 bg-brandTeal text-white font-bold py-3 rounded-xl hover:bg-sky-500 shadow-lg transition">Log In</button></div>
+                <div class="flex items-start gap-3 mt-2"><input type="checkbox" id="termsCheck" required class="mt-1 w-5 h-5 text-brandTeal border-gray-300 rounded focus:ring-brandTeal cursor-pointer"><label for="termsCheck" data-i18n="terms_agree" class="text-xs text-gray-500 leading-tight cursor-pointer">I agree to the Terms & Conditions.</label></div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" id="signupBtn" data-i18n="btn_signup" onclick="toggleAuthMode(true)" class="flex-1 bg-white border-2 border-gray-200 text-gray-700 font-bold py-3 rounded-xl hover:bg-gray-50 transition">Sign Up</button>
+                    <button type="submit" id="loginBtn" data-i18n="btn_login" class="flex-1 bg-brandTeal text-white font-bold py-3 rounded-xl hover:bg-sky-500 shadow-lg transition">Log In</button>
+                </div>
                 <p id="authMessage" class="text-center text-sm font-bold mt-2 hidden"></p>
             </form>
         </div>
@@ -97,42 +106,42 @@
 
             <div class="w-full md:w-2/3 flex flex-col gap-6">
                 <div id="bookingScreen" class="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8">
-                    <h2 class="text-2xl font-black text-brandNavy mb-6">Book a Delivery</h2>
+                    <h2 data-i18n="book_title" class="text-2xl font-black text-brandNavy mb-6">Book a Delivery</h2>
                     <div id="map" class="mb-6"></div>
                     
                     <div class="space-y-4 relative z-20">
                         <div class="flex items-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
                             <div class="w-4 h-4 bg-brandTeal rounded-full ring-4 ring-teal-100 shrink-0"></div>
-                            <div class="flex-1"><p class="text-[10px] font-bold text-gray-400 uppercase mb-1">Pickup Location</p><input type="text" id="pickupInput" placeholder="Detecting actual GPS..." disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none"></div>
+                            <div class="flex-1"><p data-i18n="pickup_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Pickup Location</p><input type="text" id="pickupInput" placeholder="Detecting actual GPS..." disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none"></div>
                         </div>
                         <div class="relative">
                             <div class="flex items-center gap-4 bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition">
                                 <div class="w-4 h-4 bg-brandOrange rounded-full ring-4 ring-orange-100 shrink-0"></div>
-                                <div class="flex-1"><p class="text-[10px] font-bold text-gray-400 uppercase mb-1">Drop-off Location</p><input type="text" id="dropoffInput" placeholder="Search area or tap map..." autocomplete="off" disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none disabled:opacity-50"></div>
+                                <div class="flex-1"><p data-i18n="dropoff_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Drop-off Location</p><input type="text" id="dropoffInput" placeholder="Search area or tap map..." autocomplete="off" disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none disabled:opacity-50"></div>
                             </div>
                             <ul id="searchResults" class="absolute left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-56 overflow-y-auto hidden z-50"></ul>
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition"><p class="text-[10px] font-bold text-gray-400 uppercase mb-1">Landmark (Optional)</p><input type="text" id="landmarkInput" placeholder="e.g. Next to Total" disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none disabled:opacity-50"></div>
-                            <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition"><p class="text-[10px] font-bold text-gray-400 uppercase mb-1">Receiver Phone</p><input type="tel" id="receiverPhone" placeholder="6XX XX XX XX" disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none disabled:opacity-50"></div>
+                            <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition"><p data-i18n="landmark_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Landmark (Optional)</p><input type="text" id="landmarkInput" placeholder="e.g. Next to Total" disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none disabled:opacity-50"></div>
+                            <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition"><p data-i18n="receiver_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Receiver Phone</p><input type="tel" id="receiverPhone" placeholder="6XX XX XX XX" disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none disabled:opacity-50"></div>
                         </div>
                     </div>
 
                     <div id="summaryCard" class="mt-6 bg-gray-50 rounded-xl p-5 border border-gray-200 hidden">
-                        <div class="flex justify-between text-sm mb-2 text-gray-600"><span>Base Fare</span><span class="font-bold text-gray-900">500 FCFA</span></div>
-                        <div class="flex justify-between text-sm mb-2 text-gray-600"><span>Delivery Distance & Time</span><span id="distanceTimeText" class="font-bold text-gray-900">-- km / -- min</span></div>
+                        <div class="flex justify-between text-sm mb-2 text-gray-600"><span data-i18n="base_fare">Base Fare</span><span class="font-bold text-gray-900">500 FCFA</span></div>
+                        <div class="flex justify-between text-sm mb-2 text-gray-600"><span data-i18n="dist_time">Delivery Distance & Time</span><span id="distanceTimeText" class="font-bold text-gray-900">-- km / -- min</span></div>
                         <div id="driverApproachRow" class="hidden">
-                            <div class="flex justify-between text-sm mb-2 text-gray-600"><span>Driver to Pickup</span><span id="driverApproachText" class="font-bold text-gray-900">-- km / -- min</span></div>
-                            <div class="flex justify-between text-sm mb-2 text-gray-600"><span>Nearest Driver</span><span id="nearestDriverText" class="font-bold text-brandTeal">Searching...</span></div>
+                            <div class="flex justify-between text-sm mb-2 text-gray-600"><span data-i18n="driver_to_pickup">Driver to Pickup</span><span id="driverApproachText" class="font-bold text-gray-900">-- km / -- min</span></div>
+                            <div class="flex justify-between text-sm mb-2 text-gray-600"><span data-i18n="nearest_driver">Nearest Driver</span><span id="nearestDriverText" class="font-bold text-brandTeal">Searching...</span></div>
                         </div>
-                        <div class="flex justify-between text-sm mb-2 text-gray-600"><span>Fuel Surcharge</span><span class="font-bold text-gray-900">12%</span></div>
-                        <div class="flex justify-between items-center mt-4 pt-4 border-t border-gray-300"><span class="font-black text-gray-800 text-lg">Total Price</span><span id="priceText" class="text-3xl font-black text-brandNavy">-- FCFA</span></div>
+                        <div class="flex justify-between text-sm mb-2 text-gray-600"><span data-i18n="fuel">Fuel Surcharge</span><span class="font-bold text-gray-900">12%</span></div>
+                        <div class="flex justify-between items-center mt-4 pt-4 border-t border-gray-300"><span data-i18n="total_price" class="font-black text-gray-800 text-lg">Total Price</span><span id="priceText" class="text-3xl font-black text-brandNavy">-- FCFA</span></div>
                     </div>
                 </div>
 
                 <!-- Tracking Screen -->
                 <div id="trackingScreen" class="hidden bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8 text-center">
-                    <h2 class="text-2xl font-black text-brandNavy mb-2">Live Tracking</h2>
+                    <h2 data-i18n="live_tracking" class="text-2xl font-black text-brandNavy mb-2">Live Tracking</h2>
                     <p class="text-sm text-gray-500 mb-8">Ref: <span id="displayTrackingRef" class="font-bold text-brandTeal">---</span></p>
                     
                     <div id="driverInfoBox" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-5 mb-8 text-left">
@@ -140,11 +149,11 @@
                             <div class="flex items-center gap-3">
                                 <img id="driverPhoto" alt="Driver" class="w-12 h-12 rounded-full object-cover border-2 border-brandTeal">
                                 <div>
-                                    <p class="text-xs text-gray-500 font-bold uppercase">Your Driver</p>
+                                    <p data-i18n="driver_info" class="text-xs text-gray-500 font-bold uppercase">Your Driver</p>
                                     <p class="font-black text-gray-800 text-lg" id="driverNameText">Driver Name</p>
                                 </div>
                             </div>
-                            <a id="driverCallBtn" href="#" class="bg-brandTeal text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-brandTeal/30 hover:bg-sky-500 transition flex items-center gap-2">📞 Call</a>
+                            <a id="driverCallBtn" href="#" data-i18n="btn_call" class="bg-brandTeal text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-brandTeal/30 hover:bg-sky-500 transition flex items-center gap-2">📞 Call</a>
                         </div>
                         <a id="clientGoogleMapsBtn" href="#" target="_blank" class="w-full bg-brandNavy text-white font-black text-lg py-4 rounded-xl shadow-lg hover:bg-gray-900 transition text-center flex items-center justify-center gap-2">
                             <span>📍</span> Open Live Map on Google Maps
@@ -154,17 +163,17 @@
 
                     <div id="searchingDriverMsg" class="bg-orange-50 border border-orange-200 rounded-xl p-6 mb-8">
                         <span class="text-4xl block mb-3 animate-pulse">🏍️</span>
-                        <p class="font-bold text-orange-600">Searching for a driver...</p>
-                        <p class="text-xs text-orange-500 mt-1">Please wait, we are finding the closest rider.</p>
+                        <p data-i18n="searching_driver" class="font-bold text-orange-600">Searching for a driver...</p>
+                        <p data-i18n="please_wait" class="text-xs text-orange-500 mt-1">Please wait, we are finding the closest rider.</p>
                     </div>
 
                     <p id="fallbackMsg" class="hidden mb-6"></p>
 
                     <div id="clientCancelDiv" class="mb-4">
-                        <button onclick="clientCancelOrder()" class="w-full bg-red-100 text-red-600 font-bold py-3 rounded-xl hover:bg-red-200 transition text-sm">Cancel Delivery</button>
+                        <button data-i18n="btn_cancel_deliv" onclick="clientCancelOrder()" class="w-full bg-red-100 text-red-600 font-bold py-3 rounded-xl hover:bg-red-200 transition text-sm">Cancel Delivery</button>
                     </div>
 
-                    <button onclick="location.reload()" class="w-full bg-gray-100 text-gray-600 font-bold py-4 rounded-xl hover:bg-gray-200 transition">Book Another Delivery</button>
+                    <button data-i18n="btn_book_another" onclick="location.reload()" class="w-full bg-gray-100 text-gray-600 font-bold py-4 rounded-xl hover:bg-gray-200 transition">Book Another Delivery</button>
                 </div>
             </div>
         </div>
@@ -204,7 +213,7 @@
         let activeOrderId = null;
         let activeOrderRef = null;
 
-        // 🚀 Fetch dynamic images from database, fallback to config
+        // Fetch dynamic images from database, fallback to config
         async function loadPageImages() {
             document.getElementById('navLogo').src = SITE_CONFIG.images.logo;
             let bookingImg = SITE_CONFIG.images.bookingHero;
