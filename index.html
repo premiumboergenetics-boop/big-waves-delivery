@@ -184,11 +184,6 @@
         
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         
-        // 🚀 Apply central images
-        document.getElementById('navLogo').src = SITE_CONFIG.images.logo;
-        document.getElementById('bookingHeroImg').src = SITE_CONFIG.images.bookingHero;
-        document.getElementById('driverPhoto').src = SITE_CONFIG.images.driverPlaceholder;
-        
         let currentUserEmail = "", pickupCoords = null, dropoffCoords = null;
         let map, pickupMarker, dropoffMarker;
         let activeTrackingChannel = null;
@@ -208,6 +203,19 @@
         let fallbackCountdownInterval = null;
         let activeOrderId = null;
         let activeOrderRef = null;
+
+        // 🚀 Fetch dynamic images from database, fallback to config
+        async function loadPageImages() {
+            document.getElementById('navLogo').src = SITE_CONFIG.images.logo;
+            let bookingImg = SITE_CONFIG.images.bookingHero;
+            
+            const { data } = await db.from('site_settings').select('booking_image').eq('id', 1).single();
+            if (data && data.booking_image) bookingImg = data.booking_image;
+            
+            document.getElementById('bookingHeroImg').src = bookingImg;
+            document.getElementById('driverPhoto').src = SITE_CONFIG.images.driverPlaceholder;
+        }
+        loadPageImages();
 
         function hideAllScreens() {
             document.getElementById('publicTrackingScreen').classList.add('hidden');

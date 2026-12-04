@@ -5,13 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contact Us | Big Waves Delivery</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="./config.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
     <script>
         tailwind.config = { theme: { extend: { colors: { brandTeal: '#0ea5e9', brandNavy: '#0f172a', brandOrange: '#f97316', brandLight: '#f8fafc' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
     </script>
     <style>
-        /* 🚀 CSS for the floating left/right images */
+        /* CSS for the floating left/right images */
         @keyframes float {
             0% { transform: translateY(0px) rotate(-2deg); }
             50% { transform: translateY(-20px) rotate(2deg); }
@@ -42,17 +43,17 @@
         </div>
     </header>
 
-    <!-- 🚀 Added relative wrapper to position floating images -->
+    <!-- Relative wrapper to position floating images -->
     <main class="flex-1 relative w-full px-4 py-12 flex justify-center items-start">
         
         <!-- Left Floating Image (Hidden on Mobile) -->
         <div class="hidden lg:block absolute left-10 top-24 w-64 h-80 rounded-2xl overflow-hidden shadow-2xl border-4 border-white animate-float z-0 opacity-80">
-            <img id="contactLeftImg" class="w-full h-full object-cover">
+            <img id="contactLeftImg" class="w-full h-full object-cover" alt="Delivery left">
         </div>
 
         <!-- Right Floating Image (Hidden on Mobile) -->
         <div class="hidden lg:block absolute right-10 top-48 w-64 h-80 rounded-2xl overflow-hidden shadow-2xl border-4 border-white animate-float-delayed z-0 opacity-80">
-            <img id="contactRightImg" class="w-full h-full object-cover">
+            <img id="contactRightImg" class="w-full h-full object-cover" alt="Delivery right">
         </div>
 
         <!-- Main Contact Form -->
@@ -70,7 +71,7 @@
                     </div>
                 </div>
                 
-                <!-- Email (🚀 NEW) -->
+                <!-- Email -->
                 <div class="flex items-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
                     <div class="w-12 h-12 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center text-2xl">✉️</div>
                     <div>
@@ -108,6 +109,10 @@
     </main>
 
     <script>
+        const SUPABASE_URL = 'https://otdzobqcqiaujldhdnfw.supabase.co'; 
+        const SUPABASE_ANON_KEY = 'sb_publishable_8wr6hRZobbbHkQMsI75y8w_7uVmkND1'; 
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
         // Set standard logos
         document.getElementById('navLogo').src = SITE_CONFIG.images.logo;
         
@@ -116,9 +121,22 @@
         document.getElementById('contactEmail').innerText = SITE_CONFIG.brand.supportEmail;
         document.getElementById('contactAddress').innerText = SITE_CONFIG.brand.officeAddress;
 
-        // 🚀 Set Floating Images
-        document.getElementById('contactLeftImg').src = SITE_CONFIG.images.gallery1;
-        document.getElementById('contactRightImg').src = SITE_CONFIG.images.gallery2;
+        // Fetch dynamic images from database, fallback to config
+        async function loadContactImages() {
+            let leftImg = SITE_CONFIG.images.gallery1;
+            let rightImg = SITE_CONFIG.images.gallery2;
+
+            const { data } = await db.from('site_settings').select('contact_left_image, contact_right_image').eq('id', 1).single();
+            if (data) {
+                if (data.contact_left_image) leftImg = data.contact_left_image;
+                if (data.contact_right_image) rightImg = data.contact_right_image;
+            }
+
+            document.getElementById('contactLeftImg').src = leftImg;
+            document.getElementById('contactRightImg').src = rightImg;
+        }
+        
+        loadContactImages();
     </script>
 </body>
 </html>

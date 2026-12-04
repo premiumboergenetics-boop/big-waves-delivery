@@ -59,6 +59,7 @@
                 <button onclick="switchTab('drivers')" id="nav-drivers" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition flex justify-between items-center">🏍️ Driver Apps <span id="badgeDrivers" class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span></button>
                 <button onclick="switchTab('cancels')" id="nav-cancels" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition flex justify-between items-center">🚫 Cancellations <span id="badgeCancels" class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span></button>
                 <button onclick="switchTab('resets')" id="nav-resets" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">🔑 Password Resets</button>
+                <button onclick="switchTab('media')" id="nav-media" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">🖼️ Media Manager</button>
                 <button onclick="switchTab('settings')" id="nav-settings" class="w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition">⚙️ App Settings</button>
             </aside>
 
@@ -182,7 +183,43 @@
                     </div>
                 </div>
 
-                <!-- 6. SETTINGS TAB -->
+                <!-- 6. MEDIA MANAGER TAB -->
+                <div id="tab-media" class="hidden max-w-4xl">
+                    <h2 class="text-2xl font-black text-gray-800 mb-6">Media Manager</h2>
+                    <p class="text-sm text-gray-500 mb-6">Paste the image or video URLs below to update them across the website instantly. Leave blank to use the default from config.js.</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Booking Page -->
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                            <h3 class="font-black text-gray-800 mb-4 border-b pb-2">📦 Booking Page</h3>
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Hero Image URL</label><input type="text" id="mediaBooking" class="w-full border rounded-lg p-2 text-sm outline-none focus:border-gray-800"></div>
+                        </div>
+
+                        <!-- About Page -->
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                            <h3 class="font-black text-gray-800 mb-4 border-b pb-2">ℹ️ About Page</h3>
+                            <div class="space-y-3">
+                                <div><label class="block text-xs font-bold text-gray-600 mb-1">Main Image / Video URL</label><input type="text" id="mediaAboutMain" class="w-full border rounded-lg p-2 text-sm outline-none focus:border-gray-800"></div>
+                                <div><label class="block text-xs font-bold text-gray-600 mb-1">Gallery Image 1</label><input type="text" id="mediaGal1" class="w-full border rounded-lg p-2 text-sm outline-none focus:border-gray-800"></div>
+                                <div><label class="block text-xs font-bold text-gray-600 mb-1">Gallery Image 2</label><input type="text" id="mediaGal2" class="w-full border rounded-lg p-2 text-sm outline-none focus:border-gray-800"></div>
+                                <div><label class="block text-xs font-bold text-gray-600 mb-1">Gallery Image 3</label><input type="text" id="mediaGal3" class="w-full border rounded-lg p-2 text-sm outline-none focus:border-gray-800"></div>
+                            </div>
+                        </div>
+
+                        <!-- Contact Page -->
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 md:col-span-2">
+                            <h3 class="font-black text-gray-800 mb-4 border-b pb-2">📞 Contact Page</h3>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="block text-xs font-bold text-gray-600 mb-1">Left Floating Image</label><input type="text" id="mediaContactLeft" class="w-full border rounded-lg p-2 text-sm outline-none focus:border-gray-800"></div>
+                                <div><label class="block text-xs font-bold text-gray-600 mb-1">Right Floating Image</label><input type="text" id="mediaContactRight" class="w-full border rounded-lg p-2 text-sm outline-none focus:border-gray-800"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button onclick="saveMedia()" class="mt-6 bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-8 rounded-lg transition shadow-lg">Save All Media</button>
+                </div>
+
+                <!-- 7. SETTINGS TAB -->
                 <div id="tab-settings" class="hidden max-w-xl">
                     <h2 class="text-2xl font-black text-gray-800 mb-6">App Settings</h2>
                     <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-8">
@@ -255,7 +292,7 @@
         let driverMarkers = {}, orderMarkers = {};
 
         function switchTab(tab) {
-            ['orders', 'map', 'drivers', 'cancels', 'resets', 'settings'].forEach(t => {
+            ['orders', 'map', 'drivers', 'cancels', 'resets', 'media', 'settings'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.add('hidden');
                 document.getElementById(`nav-${t}`).className = "w-full text-left px-4 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-50 transition" + ((t === 'drivers' || t === 'cancels') ? " flex justify-between items-center" : "");
             });
@@ -265,6 +302,7 @@
             if (tab === 'orders') fetchOrders();
             if (tab === 'drivers') fetchDrivers();
             if (tab === 'cancels') loadCancellations();
+            if (tab === 'media') loadMediaSettings(); // 🚀 Added Media Manager
             if (tab === 'settings') loadSettings();
             if (tab === 'map') {
                 if (!mapInstance) {
@@ -316,7 +354,6 @@
                     action = `<button onclick="reassignOrder(${order.id})" class="text-orange-500 font-bold text-xs">Reassign</button>`;
                 }
 
-                // 🚀 Driver column
                 let driverCell;
                 if (order.driver_name) {
                     driverCell = `<div class="font-bold text-gray-800">${order.driver_name}</div>
@@ -471,6 +508,36 @@
             document.getElementById('statRevenueLost').innerText = revenueLost.toLocaleString() + ' FCFA';
             document.getElementById('badgeCancels').innerText = data.length;
             document.getElementById('badgeCancels').classList.remove('hidden');
+        }
+
+        // --- 🚀 MEDIA MANAGER ---
+        async function loadMediaSettings() {
+            const { data } = await db.from('site_settings').select('*').eq('id', 1).single();
+            if (data) {
+                document.getElementById('mediaBooking').value = data.booking_image || '';
+                document.getElementById('mediaAboutMain').value = data.about_main_image || '';
+                document.getElementById('mediaGal1').value = data.about_gallery_1 || '';
+                document.getElementById('mediaGal2').value = data.about_gallery_2 || '';
+                document.getElementById('mediaGal3').value = data.about_gallery_3 || '';
+                document.getElementById('mediaContactLeft').value = data.contact_left_image || '';
+                document.getElementById('mediaContactRight').value = data.contact_right_image || '';
+            }
+        }
+
+        window.saveMedia = async () => {
+            const updates = {
+                booking_image: document.getElementById('mediaBooking').value,
+                about_main_image: document.getElementById('mediaAboutMain').value,
+                about_gallery_1: document.getElementById('mediaGal1').value,
+                about_gallery_2: document.getElementById('mediaGal2').value,
+                about_gallery_3: document.getElementById('mediaGal3').value,
+                contact_left_image: document.getElementById('mediaContactLeft').value,
+                contact_right_image: document.getElementById('mediaContactRight').value
+            };
+            
+            const { error } = await db.from('site_settings').update(updates).eq('id', 1);
+            if (error) alert("Error saving: " + error.message);
+            else alert("Media updated successfully! Refresh the client pages to see the changes.");
         }
 
         // --- PASSWORD RESETS ---

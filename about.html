@@ -5,13 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>About Us | Big Waves Delivery</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="./config.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
     <script>
         tailwind.config = { theme: { extend: { colors: { brandTeal: '#0ea5e9', brandNavy: '#0f172a', brandOrange: '#f97316', brandLight: '#f8fafc' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
     </script>
     <style>
-        /* 🚀 CSS for the marquee image slideshow */
+        /* CSS for the marquee image slideshow */
         @keyframes scroll-left {
             0% { transform: translateX(0); }
             100% { transform: translateX(-50%); }
@@ -67,12 +68,11 @@
             <p class="text-lg text-gray-600 max-w-2xl mx-auto">We are Big Waves. We connect businesses and individuals with reliable, fast, and transparent motorcycle delivery services.</p>
         </div>
 
-        <!-- 🚀 NEW: Animated Left & Right Image Slideshows -->
+        <!-- Animated Left & Right Image Slideshows -->
         <div class="space-y-4 mb-16 opacity-90">
             <!-- Top Row (Scrolls Left) -->
             <div class="marquee-container -rotate-1 scale-105 shadow-xl">
                 <div class="marquee-content marquee-left">
-                    <!-- Duplicated arrays for seamless looping -->
                     <img id="gal1a" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 1">
                     <img id="gal2a" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 2">
                     <img id="gal3a" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white" alt="Delivery 3">
@@ -107,7 +107,7 @@
         <!-- Our Mission (With 15-second video replacement space) -->
         <div class="max-w-6xl mx-auto px-4 grid md:grid-cols-2 gap-12 items-center mb-16">
             <div class="relative rounded-2xl overflow-hidden shadow-2xl aspect-video bg-gray-900 group">
-                <!-- 🚀 REPLACE THIS IMG TAG WITH YOUR <video> TAG -->
+                <!-- This image is controlled via the Admin Media Manager -->
                 <img id="aboutTeamImg" alt="Delivery Team" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition duration-500">
                 
                 <!-- Overlay play button for visual effect -->
@@ -124,7 +124,7 @@
             </div>
         </div>
 
-        <!-- 🚀 NEW: 15-Second Video Slideshow Section -->
+        <!-- 15-Second Video Slideshow Section -->
         <div class="bg-gray-900 py-16">
             <div class="max-w-6xl mx-auto px-4 text-center">
                 <h3 class="text-3xl font-black text-white mb-2">See Us In Action</h3>
@@ -133,8 +133,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <!-- Video 1 -->
                     <div class="bg-gray-800 rounded-2xl overflow-hidden shadow-xl aspect-[9/16] relative group">
-                        <!-- 🚀 REPLACE WITH YOUR <video> TAG -->
-                        <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition">
+                        <img id="video1Placeholder" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition" alt="Video 1 placeholder">
                         <div class="absolute inset-0 flex items-center justify-center">
                             <span class="bg-brandOrange text-white text-xs font-bold px-3 py-1 rounded-full absolute top-4 right-4">0:15</span>
                             <div class="w-12 h-12 bg-white/20 backdrop-blur rounded-full flex items-center justify-center border border-white"><span class="text-white ml-1">▶</span></div>
@@ -145,7 +144,7 @@
                     </div>
                     <!-- Video 2 -->
                     <div class="bg-gray-800 rounded-2xl overflow-hidden shadow-xl aspect-[9/16] relative group">
-                        <img src="https://images.unsplash.com/photo-1526367790999-0150786686a2?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition">
+                        <img id="video2Placeholder" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition" alt="Video 2 placeholder">
                         <div class="absolute inset-0 flex items-center justify-center">
                             <span class="bg-brandOrange text-white text-xs font-bold px-3 py-1 rounded-full absolute top-4 right-4">0:15</span>
                             <div class="w-12 h-12 bg-white/20 backdrop-blur rounded-full flex items-center justify-center border border-white"><span class="text-white ml-1">▶</span></div>
@@ -156,7 +155,7 @@
                     </div>
                     <!-- Video 3 -->
                     <div class="bg-gray-800 rounded-2xl overflow-hidden shadow-xl aspect-[9/16] relative group">
-                        <img src="https://images.unsplash.com/photo-1580674684081-7617fbf3d745?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition">
+                        <img id="video3Placeholder" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition" alt="Video 3 placeholder">
                         <div class="absolute inset-0 flex items-center justify-center">
                             <span class="bg-brandOrange text-white text-xs font-bold px-3 py-1 rounded-full absolute top-4 right-4">0:15</span>
                             <div class="w-12 h-12 bg-white/20 backdrop-blur rounded-full flex items-center justify-center border border-white"><span class="text-white ml-1">▶</span></div>
@@ -171,23 +170,44 @@
     </main>
 
     <script>
-        // Set standard logos and main image
+        const SUPABASE_URL = 'https://otdzobqcqiaujldhdnfw.supabase.co'; 
+        const SUPABASE_ANON_KEY = 'sb_publishable_8wr6hRZobbbHkQMsI75y8w_7uVmkND1'; 
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
         document.getElementById('navLogo').src = SITE_CONFIG.images.logo;
-        document.getElementById('aboutTeamImg').src = SITE_CONFIG.images.aboutTeam;
 
-        // 🚀 Set Gallery Slideshow Images
-        const galImages = [
-            SITE_CONFIG.images.gallery1, SITE_CONFIG.images.gallery2, SITE_CONFIG.images.gallery3,
-            SITE_CONFIG.images.gallery4, SITE_CONFIG.images.gallery5, SITE_CONFIG.images.gallery6
-        ];
+        // Fetch dynamic images from database, fallback to config
+        async function loadAboutImages() {
+            let mainImg = SITE_CONFIG.images.aboutTeam;
+            let gal1 = SITE_CONFIG.images.gallery1;
+            let gal2 = SITE_CONFIG.images.gallery2;
+            let gal3 = SITE_CONFIG.images.gallery3;
 
-        // Populate all the IDs generated in the HTML
-        document.getElementById('gal1a').src = galImages[0]; document.getElementById('gal1b').src = galImages[0];
-        document.getElementById('gal2a').src = galImages[1]; document.getElementById('gal2b').src = galImages[1]; document.getElementById('gal2c').src = galImages[1]; document.getElementById('gal2d').src = galImages[1];
-        document.getElementById('gal3a').src = galImages[2]; document.getElementById('gal3b').src = galImages[2]; document.getElementById('gal3c').src = galImages[2]; document.getElementById('gal3d').src = galImages[2];
-        document.getElementById('gal4a').src = galImages[3]; document.getElementById('gal4b').src = galImages[3]; document.getElementById('gal4c').src = galImages[3]; document.getElementById('gal4d').src = galImages[3];
-        document.getElementById('gal5a').src = galImages[4]; document.getElementById('gal5b').src = galImages[4]; document.getElementById('gal5c').src = galImages[4]; document.getElementById('gal5d').src = galImages[4];
-        document.getElementById('gal6a').src = galImages[5]; document.getElementById('gal6b').src = galImages[5];
+            const { data } = await db.from('site_settings').select('*').eq('id', 1).single();
+            if (data) {
+                if (data.about_main_image) mainImg = data.about_main_image;
+                if (data.about_gallery_1) gal1 = data.about_gallery_1;
+                if (data.about_gallery_2) gal2 = data.about_gallery_2;
+                if (data.about_gallery_3) gal3 = data.about_gallery_3;
+            }
+
+            document.getElementById('aboutTeamImg').src = mainImg;
+            
+            // Populate gallery
+            document.getElementById('gal1a').src = gal1; document.getElementById('gal1b').src = gal1;
+            document.getElementById('gal2a').src = gal2; document.getElementById('gal2b').src = gal2; document.getElementById('gal2c').src = gal2; document.getElementById('gal2d').src = gal2;
+            document.getElementById('gal3a').src = gal3; document.getElementById('gal3b').src = gal3; document.getElementById('gal3c').src = gal3; document.getElementById('gal3d').src = gal3;
+            document.getElementById('gal4a').src = gal1; document.getElementById('gal4b').src = gal1; document.getElementById('gal4c').src = gal1; document.getElementById('gal4d').src = gal1;
+            document.getElementById('gal5a').src = gal2; document.getElementById('gal5b').src = gal2; document.getElementById('gal5c').src = gal2; document.getElementById('gal5d').src = gal2;
+            document.getElementById('gal6a').src = gal3; document.getElementById('gal6b').src = gal3;
+
+            // Populate Video placeholders
+            document.getElementById('video1Placeholder').src = gal1;
+            document.getElementById('video2Placeholder').src = gal2;
+            document.getElementById('video3Placeholder').src = gal3;
+        }
+        
+        loadAboutImages();
     </script>
 </body>
 </html>
