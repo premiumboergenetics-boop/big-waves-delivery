@@ -6,7 +6,6 @@
     <title>BIG WAVES Delivery | Fast & Reliable</title>
     
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
     
@@ -16,9 +15,6 @@
     <style>
         body { font-family: 'Inter', sans-serif; }
         #map { height: 280px; width: 100%; border-radius: 0.75rem; z-index: 10; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
-        #trackMap { height: 350px; width: 100%; border-radius: 0.75rem; z-index: 10; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
-        .pulsing-dot { width: 24px; height: 24px; background: #0ea5e9; border: 4px solid white; border-radius: 50%; box-shadow: 0 0 15px rgba(14, 165, 233, 0.8); animation: pulse 2s infinite; }
-        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.7); } 70% { box-shadow: 0 0 0 20px rgba(14, 165, 233, 0); } 100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0); } }
         .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
     </style>
 </head>
@@ -126,19 +122,12 @@
                     </div>
                 </div>
 
-                <div id="trackingScreen" class="hidden bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8">
-                    <div class="flex justify-between items-center mb-6">
-                        <div>
-                            <h2 class="text-2xl font-black text-brandNavy">Live Tracking</h2>
-                            <p class="text-sm text-gray-500">Ref: <span id="displayTrackingRef" class="font-bold text-brandTeal">---</span></p>
-                        </div>
-                        <span id="trackingStatusBadge" class="bg-orange-100 text-orange-600 text-xs px-4 py-2 rounded-full font-bold animate-pulse">Searching for Driver...</span>
-                    </div>
+                <!-- 🚀 UPDATED TRACKING SCREEN WITHOUT LEAFLET -->
+                <div id="trackingScreen" class="hidden bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8 text-center">
+                    <h2 class="text-2xl font-black text-brandNavy mb-2">Live Tracking</h2>
+                    <p class="text-sm text-gray-500 mb-8">Ref: <span id="displayTrackingRef" class="font-bold text-brandTeal">---</span></p>
                     
-                    <!-- Map container -->
-                    <div id="trackMap" class="mb-6" style="height: 350px; width: 100%;"></div>
-                    
-                    <div id="driverInfoBox" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-5 mb-6">
+                    <div id="driverInfoBox" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-5 mb-8 text-left">
                         <div class="flex items-center justify-between mb-4">
                             <div class="flex items-center gap-3">
                                 <img id="driverPhoto" src="" alt="Driver" class="w-12 h-12 rounded-full object-cover border-2 border-brandTeal">
@@ -149,7 +138,18 @@
                             </div>
                             <a id="driverCallBtn" href="#" class="bg-brandTeal text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-brandTeal/30 hover:bg-sky-500 transition flex items-center gap-2">📞 Call</a>
                         </div>
-                        <a id="clientGoogleMapsBtn" href="#" target="_blank" class="w-full bg-white text-brandNavy font-bold py-3 rounded-xl border-2 border-gray-200 hover:border-gray-300 transition text-center flex items-center justify-center gap-2 shadow-sm"><span>📍</span> Track on Google Maps</a>
+                        
+                        <!-- 🚀 GOOGLE MAPS BUTTON INSTEAD OF LEAFLET -->
+                        <a id="clientGoogleMapsBtn" href="#" target="_blank" class="w-full bg-brandNavy text-white font-black text-lg py-4 rounded-xl shadow-lg hover:bg-gray-900 transition text-center flex items-center justify-center gap-2">
+                            <span>📍</span> Open Live Map on Google Maps
+                        </a>
+                        <p class="text-[10px] text-gray-500 text-center mt-2">Shows driver's live location and route to your drop-off.</p>
+                    </div>
+
+                    <div id="searchingDriverMsg" class="bg-orange-50 border border-orange-200 rounded-xl p-6 mb-8">
+                        <span class="text-4xl block mb-3 animate-pulse">🏍️</span>
+                        <p class="font-bold text-orange-600">Searching for a driver...</p>
+                        <p class="text-xs text-orange-500 mt-1">Please wait, we are finding the closest rider.</p>
                     </div>
 
                     <div id="clientCancelDiv" class="mb-4">
@@ -166,7 +166,10 @@
         <div class="max-w-3xl mx-auto"><button id="bookBtn" disabled class="w-full bg-gray-300 text-gray-500 font-black text-lg py-4 rounded-xl cursor-not-allowed transition-all">Waiting for GPS Location...</button></div>
     </div>
 
+    <!-- Keep Leaflet ONLY for the Booking Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
     <script>
         const SUPABASE_URL = 'https://otdzobqcqiaujldhdnfw.supabase.co'; 
         const SUPABASE_ANON_KEY = 'sb_publishable_8wr6hRZobbbHkQMsI75y8w_7uVmkND1'; 
@@ -175,7 +178,7 @@
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         
         let currentUserEmail = "", pickupCoords = null, dropoffCoords = null;
-        let map, pickupMarker, dropoffMarker, trackMap, trackDropoffMarker, trackDriverMarker;
+        let map, pickupMarker, dropoffMarker;
         let activeTrackingChannel = null;
         let currentTrackingOrderId = null;
         let isSignupMode = false;
@@ -446,100 +449,64 @@
                 if (activeTrackingChannel) { db.removeChannel(activeTrackingChannel); activeTrackingChannel = null; }
             }
 
-            setTimeout(() => {
-                if (trackMap) { trackMap.remove(); trackMap = null; }
+            let query = db.from('orders').select('*');
+            if (orderId) query = query.eq('id', orderId);
+            if (trackingRef) query = query.eq('tracking_ref', trackingRef);
 
-                const mapEl = document.getElementById('trackMap');
-                mapEl.style.height = '350px';
+            query.single().then(({ data: order, error }) => {
+                if (error || !order) {
+                    if (trackingRef) document.getElementById('trackError').classList.remove('hidden');
+                    return;
+                }
 
-                trackMap = L.map('trackMap', { zoomControl: true }).setView([4.0511, 9.7679], 13);
-                L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png').addTo(trackMap);
+                currentTrackingOrderId = order.id;
+                document.getElementById('displayTrackingRef').innerText = order.tracking_ref;
 
-                // 🚀 THE FIX: Force Leaflet to re-render now that the screen is visible
-                setTimeout(() => { 
-                    if (trackMap) {
-                        trackMap.invalidateSize(); 
+                if (order.status === 'accepted' || order.status === 'delivered') {
+                    document.getElementById('searchingDriverMsg').classList.add('hidden');
+                    document.getElementById('driverInfoBox').classList.remove('hidden');
+                    document.getElementById('driverNameText').innerText = order.driver_name || "Driver";
+                    document.getElementById('driverCallBtn').href = "tel:" + (order.driver_phone || "");
+
+                    if (order.driver_phone) {
+                        db.from('drivers').select('profile_photo_url').eq('phone', order.driver_phone).single().then(({ data: driver }) => {
+                            if (driver && driver.profile_photo_url) document.getElementById('driverPhoto').src = driver.profile_photo_url;
+                        });
                     }
-                }, 300);
 
-                let query = db.from('orders').select('*');
-                if (orderId) query = query.eq('id', orderId);
-                if (trackingRef) query = query.eq('tracking_ref', trackingRef);
+                    // 🚀 GOOGLE MAPS LINK
+                    document.getElementById('clientGoogleMapsBtn').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(order.dropoff_address)}`;
+                }
 
-                query.single().then(({ data: order, error }) => {
-                    if (error || !order) {
-                        if (trackingRef) document.getElementById('trackError').classList.remove('hidden');
-                        return;
-                    }
+                activeTrackingChannel = db.channel(`track-${order.id}`)
+                    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${order.id}` }, payload => {
+                        const updated = payload.new;
 
-                    currentTrackingOrderId = order.id;
-                    document.getElementById('displayTrackingRef').innerText = order.tracking_ref;
-                    const dropLatLng = [order.dropoff_lat, order.dropoff_lng];
+                        if (updated.status === 'accepted') {
+                            document.getElementById('searchingDriverMsg').classList.add('hidden');
+                            document.getElementById('driverInfoBox').classList.remove('hidden');
+                            document.getElementById('driverNameText').innerText = updated.driver_name || "Driver";
+                            document.getElementById('driverCallBtn').href = "tel:" + (updated.driver_phone || "");
 
-                    trackMap.setView(dropLatLng, 15);
-                    L.marker(dropLatLng).addTo(trackMap).bindPopup("Drop-off").openPopup();
-                    trackMap.invalidateSize();
-
-                    if (order.status === 'accepted' || order.status === 'delivered') {
-                        document.getElementById('trackingStatusBadge').innerText = order.status === 'delivered' ? "Delivered" : "Driver Assigned";
-                        document.getElementById('trackingStatusBadge').className = "bg-blue-100 text-blue-600 text-xs px-4 py-2 rounded-full font-bold";
-                        document.getElementById('driverInfoBox').classList.remove('hidden');
-                        document.getElementById('driverNameText').innerText = order.driver_name || "Driver";
-                        document.getElementById('driverCallBtn').href = "tel:" + (order.driver_phone || "");
-
-                        if (order.driver_phone) {
-                            db.from('drivers').select('profile_photo_url').eq('phone', order.driver_phone).single().then(({ data: driver }) => {
-                                if (driver && driver.profile_photo_url) document.getElementById('driverPhoto').src = driver.profile_photo_url;
-                            });
+                            if (updated.driver_phone) {
+                                db.from('drivers').select('profile_photo_url').eq('phone', updated.driver_phone).single().then(({ data: driver }) => {
+                                    if (driver && driver.profile_photo_url) document.getElementById('driverPhoto').src = driver.profile_photo_url;
+                                });
+                            }
+                            
+                            // 🚀 GOOGLE MAPS LINK
+                            document.getElementById('clientGoogleMapsBtn').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(updated.dropoff_address)}`;
                         }
-                    }
 
-                    if (order.driver_lat && order.driver_lng) {
-                        const driverIcon = L.divIcon({ className: 'custom-icon', html: '<div class="pulsing-dot"></div>', iconSize: [24, 24], iconAnchor: [12, 12] });
-                        trackDriverMarker = L.marker([order.driver_lat, order.driver_lng], { icon: driverIcon }).addTo(trackMap);
-                        document.getElementById('clientGoogleMapsBtn').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(order.dropoff_address)}`;
-                        trackMap.setView([order.driver_lat, order.driver_lng], 15);
-                    }
+                        if (updated.status === 'delivered') {
+                            alert("Package Delivered!"); location.reload();
+                        }
 
-                    activeTrackingChannel = db.channel(`track-${order.id}`)
-                        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${order.id}` }, payload => {
-                            const updated = payload.new;
-
-                            if (updated.status === 'accepted') {
-                                document.getElementById('trackingStatusBadge').innerText = "Driver Assigned";
-                                document.getElementById('trackingStatusBadge').className = "bg-blue-100 text-blue-600 text-xs px-4 py-2 rounded-full font-bold";
-                                document.getElementById('driverInfoBox').classList.remove('hidden');
-                                document.getElementById('driverNameText').innerText = updated.driver_name || "Driver";
-                                document.getElementById('driverCallBtn').href = "tel:" + (updated.driver_phone || "");
-
-                                if (updated.driver_phone) {
-                                    db.from('drivers').select('profile_photo_url').eq('phone', updated.driver_phone).single().then(({ data: driver }) => {
-                                        if (driver && driver.profile_photo_url) document.getElementById('driverPhoto').src = driver.profile_photo_url;
-                                    });
-                                }
-                            }
-
-                            if (updated.status === 'delivered') {
-                                alert("Package Delivered!"); location.reload();
-                            }
-
-                            if (updated.status === 'client_cancelled') {
-                                alert("This delivery was cancelled."); location.reload();
-                            }
-
-                            if (updated.driver_lat && updated.driver_lng) {
-                                if (!trackDriverMarker) {
-                                    const driverIcon = L.divIcon({ className: 'custom-icon', html: '<div class="pulsing-dot"></div>', iconSize: [24, 24], iconAnchor: [12, 12] });
-                                    trackDriverMarker = L.marker([updated.driver_lat, updated.driver_lng], { icon: driverIcon }).addTo(trackMap);
-                                } else {
-                                    trackDriverMarker.setLatLng([updated.driver_lat, updated.driver_lng]);
-                                }
-                                trackMap.invalidateSize();
-                                document.getElementById('clientGoogleMapsBtn').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(updated.dropoff_address)}`;
-                            }
-                        }).subscribe();
-                });
-            }, 400);
+                        if (updated.status === 'client_cancelled') {
+                            alert("This delivery was cancelled."); location.reload();
+                        }
+                    }).subscribe();
+            });
         }
 
         document.getElementById('trackForm').addEventListener('submit', (e) => {
