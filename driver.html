@@ -103,6 +103,7 @@
         let globalTrackingChannel = null;
         let isOnline = false, watchId = null, dbWatchId = null, driverMapInstance = null, driverMarker = null;
         let currentActiveOrderId = localStorage.getItem('bw_active_order') || null;
+        let idleLocationInterval = null;
 
         const pingSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
         function playPing() { pingSound.play().catch(e => console.log("Audio blocked:", e)); }
@@ -266,7 +267,6 @@
             document.getElementById('driverTabs').classList.add('hidden');
             document.getElementById('offlineMsg').classList.add('hidden');
 
-            // 🚀 UPDATED: Google Maps now uses the text address instead of raw coordinates
             const activeDiv = document.getElementById('activeDelivery');
             activeDiv.innerHTML = `
                 <div class="bg-gray-800 rounded-2xl p-6 border border-gray-700 shadow-2xl">
@@ -335,6 +335,7 @@
                     document.getElementById('requestsContainer').classList.remove('hidden');
                     document.getElementById('driverTabs').classList.remove('hidden');
                     
+                    startIdleLocationBroadcast(); // Start broadcasting location while online
                     listenForOrders();
                     playPing();
                 } else {
@@ -345,23 +346,67 @@
                     document.getElementById('requestsContainer').classList.add('hidden');
                     document.getElementById('driverTabs').classList.add('hidden');
                     document.getElementById('offlineMsg').classList.remove('hidden');
+                    
+                    if (idleLocationInterval) clearInterval(idleLocationInterval); // Stop broadcasting location
                 }
             });
         }
 
+        // 🚀 BROADCAST LOCATION WHILE ONLINE (Even if no active order)
+        function startIdleLocationBroadcast() {
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(async (pos) => {
+                    await db.from('drivers').update({ 
+                        current_lat: pos.coords.latitude, 
+                        current_lng: pos.coords.longitude 
+                    }).eq('id', currentDriver.id);
+                });
+
+                // Update every 30 seconds
+                idleLocationInterval = setInterval(() => {
+                    if (!currentActiveOrderId) { // Only update idle location if not on an active delivery
+                        navigator.geolocation.getCurrentPosition(async (pos) => {
+                            await db.from('drivers').update({ 
+                                current_lat: pos.coords.latitude, 
+                                current_lng: pos.coords.longitude 
+                            }).eq('id', currentDriver.id);
+                        });
+                    }
+                }, 30000);
+            }
+        }
+
         function listenForOrders() {
             fetchPendingOrders();
-            db.channel('custom-insert-channel').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, payload => {
+            
+            // Real-time ping when a new order is inserted OR updated
+            db.channel('custom-insert-channel')
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, payload => {
                 if(payload.new.status === 'pending') {
                     playPing();
                     addOrderToUI(payload.new);
                 }
-            }).subscribe();
+            })
+            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, payload => {
+                // If an order was reassigned and becomes pending again
+                if(payload.new.status === 'pending') {
+                    playPing();
+                    addOrderToUI(payload.new);
+                }
+            })
+            .subscribe();
         }
 
         async function fetchPendingOrders() {
             if (currentActiveOrderId) return;
-            const { data } = await db.from('orders').select('*').eq('status', 'pending').order('created_at', { ascending: false });
+            
+            // Fetch pending orders where the 'target_driver_phone' matches this driver's phone OR is null (broadcast to all)
+            const { data } = await db.from('orders')
+                .select('*')
+                .eq('status', 'pending')
+                .or(`target_driver_phone.eq.${currentDriver.phone},target_driver_phone.is.null`)
+                .order('created_at', { ascending: false });
+                
             if (data) data.forEach(order => addOrderToUI(order));
         }
 
@@ -472,7 +517,7 @@
                 receiver_phone: receiverPhone,
                 dropoff_lat: lat,
                 dropoff_lng: lng,
-                dropoff_address: dropoffAddress // <--- Passed text address to active card
+                dropoff_address: dropoffAddress
             });
 
             loadDriverHistory();
@@ -501,7 +546,12 @@
         async function cancelRequestById(orderId) {
             if (confirm("Cancel? This order will be reassigned to other drivers.")) {
                 const { error } = await db.from('orders').update({ 
-                    status: 'pending', driver_name: null, driver_phone: null, accepted_at: null, driver_lat: null, driver_lng: null
+                    status: 'pending', 
+                    driver_name: null, 
+                    driver_phone: null,
+                    accepted_at: null,
+                    driver_lat: null,
+                    driver_lng: null
                 }).eq('id', orderId).eq('driver_phone', currentDriver.phone);
 
                 if (error) { alert("Cancel failed: " + error.message); return; }
@@ -517,6 +567,7 @@
                     document.getElementById('requestsContainer').innerHTML = '';
                     if (isOnline) fetchPendingOrders();
                 }
+                
                 loadDriverHistory();
             }
         }
