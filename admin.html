@@ -47,7 +47,6 @@
                 <div><h1 class="text-xl font-black tracking-tight leading-none">BIG WAVES <span class="text-gray-400 font-normal">Admin</span></h1></div>
             </div>
             <div class="flex items-center gap-3">
-                <!-- LANGUAGE TOGGLE -->
                 <div class="flex items-center bg-gray-900 rounded-lg p-1 border border-gray-700">
                     <button id="btn-en" onclick="setLanguage('en')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">EN</button>
                     <button id="btn-fr" onclick="setLanguage('fr')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">FR</button>
@@ -195,13 +194,11 @@
                     <p data-i18n="adm_media_sub" class="text-sm text-gray-500 mb-6">Upload images or videos to update them across the website instantly. Leave blank to keep the existing image.</p>
                     
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <!-- Booking Page -->
                         <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
                             <h3 data-i18n="adm_book_page" class="font-black text-gray-800 mb-4 border-b pb-2">📦 Booking Page</h3>
                             <div><label class="block text-xs font-bold text-gray-600 mb-1">Hero Image</label><input type="file" id="mediaBooking" accept="image/*" class="w-full text-sm border rounded-lg p-2 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"></div>
                         </div>
 
-                        <!-- About Page -->
                         <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
                             <h3 data-i18n="adm_about_page" class="font-black text-gray-800 mb-4 border-b pb-2">ℹ️ About Page</h3>
                             <div class="space-y-3">
@@ -212,7 +209,6 @@
                             </div>
                         </div>
 
-                        <!-- Contact Page -->
                         <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 md:col-span-2">
                             <h3 data-i18n="adm_contact_page" class="font-black text-gray-800 mb-4 border-b pb-2">📞 Contact Page</h3>
                             <div class="grid grid-cols-2 gap-4">
@@ -516,9 +512,8 @@
             document.getElementById('badgeCancels').classList.remove('hidden');
         }
 
-        // 🚀 MEDIA MANAGER (UPLOAD LOGIC)
         async function loadMediaSettings() {
-            const { data } = await db.from('site_settings').select('*').eq('id', 1).single();
+            const { data } = await db.from('site_settings').select('*').eq('id', 1).maybeSingle();
             if (data) {
                 console.log("Media settings loaded successfully");
             }
@@ -536,7 +531,6 @@
             const updates = {};
 
             try {
-                // Upload Booking Image
                 const fileBooking = document.getElementById('mediaBooking').files[0];
                 if (fileBooking) {
                     status.innerText = "Uploading Booking Hero...";
@@ -546,7 +540,6 @@
                     updates.booking_image = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
                 }
 
-                // Upload About Main Image/Video
                 const fileAboutMain = document.getElementById('mediaAboutMain').files[0];
                 if (fileAboutMain) {
                     status.innerText = "Uploading About Main...";
@@ -557,7 +550,6 @@
                     updates.about_main_image = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
                 }
 
-                // Upload Gallery 1
                 const fileGal1 = document.getElementById('mediaGal1').files[0];
                 if (fileGal1) {
                     status.innerText = "Uploading Gallery 1...";
@@ -567,7 +559,6 @@
                     updates.about_gallery_1 = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
                 }
 
-                // Upload Gallery 2
                 const fileGal2 = document.getElementById('mediaGal2').files[0];
                 if (fileGal2) {
                     status.innerText = "Uploading Gallery 2...";
@@ -577,7 +568,6 @@
                     updates.about_gallery_2 = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
                 }
 
-                // Upload Gallery 3
                 const fileGal3 = document.getElementById('mediaGal3').files[0];
                 if (fileGal3) {
                     status.innerText = "Uploading Gallery 3...";
@@ -587,7 +577,6 @@
                     updates.about_gallery_3 = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
                 }
 
-                // Upload Contact Left
                 const fileContactLeft = document.getElementById('mediaContactLeft').files[0];
                 if (fileContactLeft) {
                     status.innerText = "Uploading Contact Left...";
@@ -597,7 +586,6 @@
                     updates.contact_left_image = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
                 }
 
-                // Upload Contact Right
                 const fileContactRight = document.getElementById('mediaContactRight').files[0];
                 if (fileContactRight) {
                     status.innerText = "Uploading Contact Right...";
@@ -703,7 +691,7 @@
         }
 
         async function loadSettings() {
-            const { data } = await db.from('settings').select('*').eq('id', 1).single();
+            const { data } = await db.from('settings').select('*').eq('id', 1).maybeSingle();
             if (data) {
                 document.getElementById('setBase').value = data.base_fare; document.getElementById('setKm').value = data.per_km;
                 document.getElementById('setMin').value = data.per_min; document.getElementById('setFuel').value = data.fuel_surcharge;
