@@ -543,25 +543,31 @@
             alert("Delivery Complete!"); location.reload();
         }
 
-        // 🚀 Driver cancel — writes driver_cancelled so admin sees it, then re-broadcasts to pool
+        // 🚀 Driver cancel — preserves cancelling driver's name for admin audit,
+        // then re-broadcasts the order to the pool.
         async function cancelRequestById(orderId) {
             if (!confirm("Cancel this delivery? The admin will be notified and the order will be reassigned to other drivers.")) return;
 
-            // Step 1: mark as driver_cancelled so admin sees the cancel event
+            const cancellingDriverName = currentDriver.full_name;
+            const cancellingDriverPhone = currentDriver.phone;
+
+            // Step 1: record the cancel event with the driver's identity
             const { error } = await db.from('orders').update({ 
                 status: 'driver_cancelled',
                 cancelled_at: new Date().toISOString(),
                 cancelled_by: 'driver',
-                driver_name: null, 
+                cancelled_by_driver_name: cancellingDriverName,
+                cancelled_by_driver_phone: cancellingDriverPhone,
+                driver_name: null,
                 driver_phone: null,
                 accepted_at: null,
                 driver_lat: null,
                 driver_lng: null
-            }).eq('id', orderId).eq('driver_phone', currentDriver.phone);
+            }).eq('id', orderId).eq('driver_phone', cancellingDriverPhone);
 
             if (error) { alert("Cancel failed: " + error.message); return; }
 
-            // Step 2: put it back in the pool (broadcast to all)
+            // Step 2: return it to the pool
             await db.from('orders').update({ 
                 status: 'pending',
                 target_driver_phone: null,
