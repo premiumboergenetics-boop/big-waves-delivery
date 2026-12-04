@@ -192,7 +192,7 @@
                 <!-- 6. MEDIA MANAGER TAB -->
                 <div id="tab-media" class="hidden max-w-4xl">
                     <h2 data-i18n="adm_media_title" class="text-2xl font-black text-gray-800 mb-6">Media Manager</h2>
-                    <p data-i18n="adm_media_sub" class="text-sm text-gray-500 mb-6">Upload images or videos to update them across the website instantly. Leave blank to use the default from config.js.</p>
+                    <p data-i18n="adm_media_sub" class="text-sm text-gray-500 mb-6">Upload images or videos to update them across the website instantly. Leave blank to keep the existing image.</p>
                     
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <!-- Booking Page -->
@@ -518,11 +518,9 @@
 
         // 🚀 MEDIA MANAGER (UPLOAD LOGIC)
         async function loadMediaSettings() {
-            // Just to verify connection, no need to fill text boxes anymore
             const { data } = await db.from('site_settings').select('*').eq('id', 1).single();
             if (data) {
-                // Media uploads will overwrite these when saved
-                console.log("Media settings loaded");
+                console.log("Media settings loaded successfully");
             }
         }
 
@@ -532,6 +530,7 @@
             btn.disabled = true;
             btn.innerText = "Uploading... Please wait...";
             status.classList.remove('hidden');
+            status.className = "text-sm font-bold text-brandTeal mt-3";
             status.innerText = "Starting upload...";
 
             const updates = {};
@@ -543,7 +542,7 @@
                     status.innerText = "Uploading Booking Hero...";
                     const fileName = `booking-${Date.now()}.jpg`;
                     const { error } = await db.storage.from('site-media').upload(fileName, fileBooking);
-                    if (error) throw error;
+                    if (error) throw new Error("Booking upload failed: " + error.message);
                     updates.booking_image = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
                 }
 
@@ -554,7 +553,7 @@
                     const ext = fileAboutMain.name.split('.').pop();
                     const fileName = `about-main-${Date.now()}.${ext}`;
                     const { error } = await db.storage.from('site-media').upload(fileName, fileAboutMain);
-                    if (error) throw error;
+                    if (error) throw new Error("About Main upload failed: " + error.message);
                     updates.about_main_image = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
                 }
 
@@ -564,7 +563,7 @@
                     status.innerText = "Uploading Gallery 1...";
                     const fileName = `gal-1-${Date.now()}.jpg`;
                     const { error } = await db.storage.from('site-media').upload(fileName, fileGal1);
-                    if (error) throw error;
+                    if (error) throw new Error("Gallery 1 upload failed: " + error.message);
                     updates.about_gallery_1 = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
                 }
 
@@ -574,7 +573,7 @@
                     status.innerText = "Uploading Gallery 2...";
                     const fileName = `gal-2-${Date.now()}.jpg`;
                     const { error } = await db.storage.from('site-media').upload(fileName, fileGal2);
-                    if (error) throw error;
+                    if (error) throw new Error("Gallery 2 upload failed: " + error.message);
                     updates.about_gallery_2 = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
                 }
 
@@ -584,7 +583,7 @@
                     status.innerText = "Uploading Gallery 3...";
                     const fileName = `gal-3-${Date.now()}.jpg`;
                     const { error } = await db.storage.from('site-media').upload(fileName, fileGal3);
-                    if (error) throw error;
+                    if (error) throw new Error("Gallery 3 upload failed: " + error.message);
                     updates.about_gallery_3 = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
                 }
 
@@ -594,7 +593,7 @@
                     status.innerText = "Uploading Contact Left...";
                     const fileName = `contact-left-${Date.now()}.jpg`;
                     const { error } = await db.storage.from('site-media').upload(fileName, fileContactLeft);
-                    if (error) throw error;
+                    if (error) throw new Error("Contact Left upload failed: " + error.message);
                     updates.contact_left_image = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
                 }
 
@@ -604,7 +603,7 @@
                     status.innerText = "Uploading Contact Right...";
                     const fileName = `contact-right-${Date.now()}.jpg`;
                     const { error } = await db.storage.from('site-media').upload(fileName, fileContactRight);
-                    if (error) throw error;
+                    if (error) throw new Error("Contact Right upload failed: " + error.message);
                     updates.contact_right_image = db.storage.from('site-media').getPublicUrl(fileName).data.publicUrl;
                 }
 
@@ -618,7 +617,7 @@
 
                 status.innerText = "Saving URLs to database...";
                 const { error: dbError } = await db.from('site_settings').update(updates).eq('id', 1);
-                if (dbError) throw dbError;
+                if (dbError) throw new Error("Database save failed: " + dbError.message);
 
                 status.className = "text-sm font-bold text-green-600 mt-3";
                 status.innerText = "✅ Media updated successfully! Refresh the client pages to see changes.";
@@ -628,7 +627,7 @@
                 console.error(err);
                 status.className = "text-sm font-bold text-red-600 mt-3";
                 status.innerText = "❌ Error: " + err.message;
-                alert("Upload failed: " + err.message);
+                alert(err.message);
             } finally {
                 btn.disabled = false;
                 btn.innerText = "Save All Media";
