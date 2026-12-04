@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Us | Big Waves Delivery</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brandTeal: '#0ea5e9', brandNavy: '#0f172a', brandOrange: '#f97316', brandLight: '#f8fafc' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
+    </script>
+</head>
+<body class="bg-brandLight font-sans text-gray-800 flex flex-col min-h-screen">
+
+    <header class="bg-brandNavy text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="window.location.href='index.html'">
+                <img src="./images/logo.jpg" alt="Big Waves Logo" class="h-10 w-auto rounded-xl shadow-lg shadow-brandTeal/30 bg-white object-contain">
+                <div>
+                    <h1 class="text-xl font-black tracking-tighter leading-none">BIG WAVES</h1>
+                    <p class="text-[10px] text-brandTeal font-bold tracking-widest leading-none mt-1 uppercase">Delivery</p>
+                </div>
+            </div>
+            <nav class="hidden md:flex gap-6 text-sm font-semibold text-gray-300 items-center">
+                <a href="index.html" class="hover:text-white transition">Book Delivery</a>
+                <a href="about.html" class="hover:text-white transition">About Us</a>
+                <a href="contact.html" class="text-white border-b-2 border-brandTeal pb-1">Contact</a>
+                <a href="driver.html" class="hover:text-white transition">Driver Portal</a>
+                <a href="admin.html" class="hover:text-white transition">Admin</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-2xl mx-auto w-full px-4 py-12">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 md:p-12">
+            <h2 class="text-3xl font-black text-brandNavy mb-2 text-center">Get in Touch</h2>
+            <p class="text-gray-500 text-center mb-8">Need help with a delivery? Our support team is available 24/7.</p>
+
+            <div class="space-y-6 mb-8">
+                <div class="flex items-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                    <div class="w-12 h-12 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-2xl">📞</div>
+                    <div>
+                        <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Call or WhatsApp</p>
+                        <p class="font-black text-xl text-brandNavy">+237 653 70 49 19</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                    <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-2xl">📍</div>
+                    <div>
+                        <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Head Office</p>
+                        <p class="font-black text-xl text-brandNavy">Douala, Cameroon</p>
+                    </div>
+                </div>
+            </div>
+
+            <form class="space-y-4" onsubmit="event.preventDefault(); alert('Message sent! We will contact you soon.');">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Your Name</label>
+                    <input type="text" required placeholder="John Doe" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Your Phone</label>
+                    <input type="tel" required placeholder="6XX XX XX XX" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-2">Message</label>
+                    <textarea rows="4" required placeholder="How can we help?" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition resize-none"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-brandOrange hover:bg-orange-500 text-white font-black text-lg py-4 rounded-xl shadow-lg shadow-brandOrange/30 transition-all mt-4">Send Message</button>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

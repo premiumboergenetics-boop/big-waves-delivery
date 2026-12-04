@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Portal | Big Waves</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brandTeal: '#0ea5e9', brandNavy: '#0f172a', brandOrange: '#f97316', darkBg: '#111827', darkCard: '#1f2937' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
+    </script>
+    <style> body { font-family: 'Inter', sans-serif; } #driverMap { height: 100%; min-height: 250px; width: 100%; border-radius: 0.5rem; z-index: 1; } </style>
+</head>
+<body class="bg-darkBg text-gray-200 min-h-screen flex flex-col">
+
+    <header class="bg-darkCard p-4 shadow-lg flex justify-between items-center border-b border-gray-700 sticky top-0 z-50">
+        <div class="flex items-center gap-3">
+            <img src="./images/logo.jpg" alt="Big Waves Logo" class="h-10 w-auto rounded-xl shadow-lg shadow-brandTeal/30 bg-white object-contain">
+            <div><h1 class="text-lg font-black text-white tracking-tighter leading-none">BIG WAVES</h1><p class="text-[10px] text-brandTeal font-bold tracking-widest uppercase mt-1">Driver Portal</p></div>
+        </div>
+        <div class="flex gap-3">
+            <a href="index.html" class="text-xs bg-gray-800 hover:bg-gray-700 border border-gray-600 px-4 py-2 rounded-lg text-white font-semibold transition">Client App</a>
+            <button id="logoutBtn" class="hidden text-xs bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg text-white font-bold transition">Logout</button>
+        </div>
+    </header>
+
+    <div id="authScreen" class="flex-1 flex items-center justify-center p-4">
+        <div class="bg-darkCard w-full max-w-md p-8 rounded-2xl shadow-2xl border border-gray-700">
+            <div class="flex mb-6 border-b border-gray-700">
+                <button id="tabLogin" onclick="switchTab('login')" class="flex-1 pb-3 text-white font-bold border-b-2 border-brandTeal">Login</button>
+                <button id="tabSignup" onclick="switchTab('signup')" class="flex-1 pb-3 text-gray-500 font-bold border-b-2 border-transparent hover:text-white transition">Sign Up</button>
+            </div>
+
+            <form id="loginForm" class="space-y-4">
+                <div><label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Driver ID</label><input type="text" id="loginId" required placeholder="BW-XXXXX" class="w-full bg-gray-900 border border-gray-700 rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-brandTeal outline-none"></div>
+                <div><label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Password</label><input type="password" id="loginPass" required placeholder="••••••••" class="w-full bg-gray-900 border border-gray-700 rounded-xl p-3 text-sm text-white focus:ring-2 focus:ring-brandTeal outline-none"></div>
+                <button type="submit" class="w-full bg-brandTeal text-white font-black py-3.5 rounded-xl hover:bg-sky-500 transition mt-2">Log In</button>
+                <p id="loginMsg" class="text-center text-xs font-bold text-red-400 mt-2 hidden"></p>
+            </form>
+
+            <form id="signupForm" class="space-y-3 hidden max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
+                <div><label class="block text-xs font-bold text-gray-400 mb-1">Profile Photo</label><input type="file" id="regPhoto" accept="image/*" capture="user" required class="w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-gray-700 file:text-white"></div>
+                <div><label class="block text-xs font-bold text-gray-400 mb-1">Full Name</label><input type="text" id="regName" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                <div><label class="block text-xs font-bold text-gray-400 mb-1">Date of Birth</label><input type="date" id="regDob" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                <div><label class="block text-xs font-bold text-gray-400 mb-1">Phone Number</label><input type="tel" id="regPhone" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                <div><label class="block text-xs font-bold text-gray-400 mb-1">Email Address</label><input type="email" id="regEmail" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                <div><label class="block text-xs font-bold text-gray-400 mb-1">Current Address</label><input type="text" id="regAddress" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                <div><label class="block text-xs font-bold text-gray-400 mb-1">ID Card Number</label><input type="text" id="regIdNum" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-xs font-bold text-gray-400 mb-1">ID Issue Date</label><input type="date" id="regIdIssue" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                    <div><label class="block text-xs font-bold text-gray-400 mb-1">ID Expiry Date</label><input type="date" id="regIdExpiry" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                </div>
+                <div><label class="block text-xs font-bold text-gray-400 mb-1">Upload ID Front</label><input type="file" id="regIdFront" accept="image/*" capture="environment" required class="w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-gray-700 file:text-white"></div>
+                <div><label class="block text-xs font-bold text-gray-400 mb-1">Upload ID Back</label><input type="file" id="regIdBack" accept="image/*" capture="environment" required class="w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-gray-700 file:text-white"></div>
+                <div><label class="block text-xs font-bold text-gray-400 mb-1">Password</label><input type="password" id="regPass" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                <button type="submit" id="regBtn" class="w-full bg-brandOrange text-white font-black py-3.5 rounded-xl hover:bg-orange-500 transition mt-4">Submit Application</button>
+                <p id="signupMsg" class="text-center text-xs font-bold mt-2 hidden"></p>
+            </form>
+        </div>
+    </div>
+
+    <div id="dashboardScreen" class="hidden flex-1 flex-col">
+        <div class="p-4 bg-darkCard border-b border-gray-700 flex justify-between items-center sticky top-[73px] z-40">
+            <div>
+                <p class="font-bold text-white">Welcome, <span id="driverNameDisplay" class="text-brandTeal">Driver</span></p>
+                <p class="text-xs text-gray-400" id="statusSub">Waiting for admin approval...</p>
+            </div>
+            <button id="toggleOnlineBtn" class="hidden bg-green-500 hover:bg-green-600 text-white font-black py-2.5 px-6 rounded-xl transition shadow-lg">GO ONLINE</button>
+        </div>
+        <main class="flex-1 p-4 max-w-lg mx-auto w-full flex flex-col gap-4 pb-12">
+            <div id="pendingApprovalMsg" class="text-center mt-20">
+                <span class="text-6xl block mb-6">⏳</span>
+                <p class="font-black text-xl text-white">Account Under Review</p>
+                <p class="text-sm text-gray-400 mt-2 max-w-xs mx-auto">Your documents are being verified. You will be able to go online once approved.</p>
+            </div>
+            
+            <div id="offlineMsg" class="text-center mt-20 hidden">
+                <span class="text-6xl block mb-6">💤</span>
+                <p class="font-black text-xl text-white">You are currently Offline</p>
+                <p class="text-sm text-gray-400 mt-2 max-w-xs mx-auto">Click "GO ONLINE" at the top right to start receiving new delivery requests.</p>
+            </div>
+
+            <div id="driverTabs" class="hidden flex gap-2 mb-4">
+                <button onclick="switchDriverTab('available')" id="dtab-available" class="flex-1 py-2 rounded-lg font-bold text-sm bg-brandTeal text-white">Available</button>
+                <button onclick="switchDriverTab('history')" id="dtab-history" class="flex-1 py-2 rounded-lg font-bold text-sm bg-gray-800 text-gray-400 hover:text-white transition">My Deliveries</button>
+            </div>
+
+            <div id="requestsContainer" class="hidden space-y-4"></div>
+            <div id="historyContainer" class="hidden space-y-4"></div>
+            <div id="activeDelivery" class="hidden"></div>
+        </main>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://otdzobqcqiaujldhdnfw.supabase.co'; 
+        const SUPABASE_ANON_KEY = 'sb_publishable_8wr6hRZobbbHkQMsI75y8w_7uVmkND1'; 
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let currentDriver = null;
+        let globalTrackingChannel = null;
+        let isOnline = false, watchId = null, dbWatchId = null, driverMapInstance = null, driverMarker = null;
+        let currentActiveOrderId = localStorage.getItem('bw_active_order') || null;
+
+        const pingSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
+        function playPing() { pingSound.play().catch(e => console.log("Audio blocked:", e)); }
+
+        function switchTab(tab) {
+            const loginForm = document.getElementById('loginForm');
+            const signupForm = document.getElementById('signupForm');
+            const tabLogin = document.getElementById('tabLogin');
+            const tabSignup = document.getElementById('tabSignup');
+            if (tab === 'login') {
+                loginForm.classList.remove('hidden'); signupForm.classList.add('hidden');
+                tabLogin.classList.add('text-white', 'border-brandTeal'); tabLogin.classList.remove('text-gray-500', 'border-transparent');
+                tabSignup.classList.remove('text-white', 'border-brandTeal'); tabSignup.classList.add('text-gray-500', 'border-transparent');
+            } else {
+                signupForm.classList.remove('hidden'); loginForm.classList.add('hidden');
+                tabSignup.classList.add('text-white', 'border-brandTeal'); tabSignup.classList.remove('text-gray-500', 'border-transparent');
+                tabLogin.classList.remove('text-white', 'border-brandTeal'); tabLogin.classList.add('text-gray-500', 'border-transparent');
+            }
+        }
+
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('regBtn');
+            const msg = document.getElementById('signupMsg');
+            
+            btn.innerText = "Checking details..."; btn.disabled = true;
+            msg.classList.add('hidden');
+
+            const phone = document.getElementById('regPhone').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+
+            try {
+                const { data: existingDrivers, error: checkError } = await db.from('drivers')
+                    .select('phone, email')
+                    .or(`phone.eq.${phone},email.eq.${email}`);
+
+                if (checkError) throw checkError;
+
+                if (existingDrivers && existingDrivers.length > 0) {
+                    const hasPhone = existingDrivers.some(d => d.phone === phone);
+                    const hasEmail = existingDrivers.some(d => d.email === email);
+                    
+                    let errorMsg = "";
+                    if (hasPhone && hasEmail) errorMsg = "This phone number and email are already registered. Please login.";
+                    else if (hasPhone) errorMsg = "This phone number is already registered. Please login.";
+                    else if (hasEmail) errorMsg = "This email is already registered. Please login.";
+
+                    msg.innerText = errorMsg;
+                    msg.className = "text-center text-xs font-bold text-red-400 mt-2";
+                    msg.classList.remove('hidden');
+                    btn.innerText = "Submit Application"; btn.disabled = false;
+                    return;
+                }
+
+                btn.innerText = "Uploading...";
+                const filePhoto = document.getElementById('regPhoto').files[0];
+                const fileFront = document.getElementById('regIdFront').files[0];
+                const fileBack = document.getElementById('regIdBack').files[0];
+                const driverCode = 'BW-' + Math.floor(10000 + Math.random() * 90000);
+
+                const photoPath = `${driverCode}-photo-${Date.now()}.jpg`;
+                const frontPath = `${driverCode}-front-${Date.now()}.jpg`;
+                const backPath = `${driverCode}-back-${Date.now()}.jpg`;
+
+                await db.storage.from('driver-ids').upload(photoPath, filePhoto);
+                await db.storage.from('driver-ids').upload(frontPath, fileFront);
+                await db.storage.from('driver-ids').upload(backPath, fileBack);
+
+                const photoUrl = db.storage.from('driver-ids').getPublicUrl(photoPath).data.publicUrl;
+                const frontUrl = db.storage.from('driver-ids').getPublicUrl(frontPath).data.publicUrl;
+                const backUrl = db.storage.from('driver-ids').getPublicUrl(backPath).data.publicUrl;
+
+                const { error } = await db.from('drivers').insert([{
+                    driver_id_code: driverCode,
+                    full_name: document.getElementById('regName').value,
+                    dob: document.getElementById('regDob').value,
+                    phone: phone,
+                    email: email,
+                    address: document.getElementById('regAddress').value,
+                    id_card_number: document.getElementById('regIdNum').value,
+                    id_issue_date: document.getElementById('regIdIssue').value,
+                    id_expiry_date: document.getElementById('regIdExpiry').value,
+                    profile_photo_url: photoUrl,
+                    id_front_url: frontUrl,
+                    id_back_url: backUrl,
+                    password: document.getElementById('regPass').value,
+                    is_approved: false
+                }]);
+
+                if (error) throw error;
+
+                msg.innerText = `Application Sent! Your Login ID is ${driverCode}.`;
+                msg.className = "text-center text-xs font-bold text-green-400 mt-2";
+                msg.classList.remove('hidden');
+                document.getElementById('signupForm').reset();
+                btn.innerText = "Submit Application"; btn.disabled = false;
+            } catch (err) {
+                alert("Signup failed: " + err.message);
+                btn.innerText = "Submit Application"; btn.disabled = false;
+            }
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('loginId').value.trim();
+            const pass = document.getElementById('loginPass').value;
+            const msg = document.getElementById('loginMsg');
+
+            const { data, error } = await db.from('drivers').select('*').eq('driver_id_code', id).eq('password', pass).single();
+
+            if (error || !data) { msg.innerText = "Invalid ID or Password"; msg.classList.remove('hidden'); return; }
+
+            currentDriver = data;
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('dashboardScreen').classList.remove('hidden');
+            document.getElementById('dashboardScreen').classList.add('flex');
+            document.getElementById('logoutBtn').classList.remove('hidden');
+            document.getElementById('driverNameDisplay').innerText = data.full_name;
+
+            if (data.is_approved) {
+                document.getElementById('pendingApprovalMsg').classList.add('hidden');
+                document.getElementById('statusSub').innerText = "You are offline";
+                document.getElementById('toggleOnlineBtn').classList.remove('hidden');
+                document.getElementById('driverTabs').classList.remove('hidden');
+                
+                document.getElementById('offlineMsg').classList.remove('hidden');
+                document.getElementById('requestsContainer').classList.add('hidden');
+                
+                initDriverDashboard();
+                loadDriverHistory();
+
+                if (currentActiveOrderId) {
+                    restoreActiveOrder();
+                }
+
+                listenForClientCancel();
+            } else {
+                document.getElementById('statusSub').innerText = "Account Pending Approval";
+            }
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', () => { localStorage.removeItem('bw_active_order'); location.reload(); });
+
+        async function restoreActiveOrder() {
+            const { data: order } = await db.from('orders')
+                .select('*')
+                .eq('id', currentActiveOrderId)
+                .single();
+
+            if (!order || order.status !== 'accepted' || order.driver_phone !== currentDriver.phone) {
+                localStorage.removeItem('bw_active_order');
+                currentActiveOrderId = null;
+                return;
+            }
+
+            showActiveDeliveryCard(order);
+        }
+
+        function showActiveDeliveryCard(order) {
+            document.getElementById('requestsContainer').classList.add('hidden');
+            document.getElementById('driverTabs').classList.add('hidden');
+            document.getElementById('offlineMsg').classList.add('hidden');
+
+            // 🚀 UPDATED: Google Maps now uses the text address instead of raw coordinates
+            const activeDiv = document.getElementById('activeDelivery');
+            activeDiv.innerHTML = `
+                <div class="bg-gray-800 rounded-2xl p-6 border border-gray-700 shadow-2xl">
+                    <div class="flex justify-between items-start mb-6 pb-6 border-b border-gray-700">
+                        <div><p class="text-xs text-gray-400 font-bold uppercase mb-1">Order ID</p><p class="text-white font-black text-xl">#BW-${order.id}</p></div>
+                        <div class="text-right bg-green-900/30 p-3 rounded-xl border border-green-500/30"><p class="text-xs text-green-400 font-bold uppercase mb-1">Collect Cash</p><p class="text-green-400 font-black text-2xl">${order.price_fcfa} FCFA</p></div>
+                    </div>
+                    <div class="flex justify-between items-center bg-gray-900 p-3 rounded-xl border border-gray-700 mb-6">
+                        <p class="text-white font-bold font-mono text-lg">${order.receiver_phone}</p>
+                        <a href="tel:${order.receiver_phone}" class="bg-brandTeal text-white px-5 py-2 rounded-lg font-bold shadow-lg">📞 Call</a>
+                    </div>
+                    <div class="relative mb-6"><div id="driverMap" style="height:250px; border-radius:0.5rem;"></div></div>
+                    <div class="flex gap-3">
+                        <button onclick="cancelRequestById(${order.id})" class="bg-gray-700 text-white px-4 py-4 rounded-xl">✖</button>
+                        <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(order.dropoff_address)}" target="_blank" class="flex-1 bg-blue-600 text-white font-black py-4 rounded-xl text-center">Maps</a>
+                        <button onclick="completeDelivery()" class="flex-1 bg-green-500 text-white font-black py-4 rounded-xl">Delivered</button>
+                    </div>
+                </div>
+            `;
+            activeDiv.classList.remove('hidden');
+
+            setTimeout(() => {
+                if (driverMapInstance) { driverMapInstance.remove(); driverMapInstance = null; }
+                const mapEl = document.getElementById('driverMap');
+                if (!mapEl) return;
+                driverMapInstance = L.map('driverMap').setView([order.dropoff_lat, order.dropoff_lng], 15);
+                L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png').addTo(driverMapInstance);
+                L.marker([order.dropoff_lat, order.dropoff_lng]).addTo(driverMapInstance);
+                setTimeout(() => driverMapInstance.invalidateSize(), 200);
+                startGPS();
+            }, 300);
+        }
+
+        function switchDriverTab(tab) {
+            const btnAvail = document.getElementById('dtab-available');
+            const btnHist = document.getElementById('dtab-history');
+            const reqContainer = document.getElementById('requestsContainer');
+            const histContainer = document.getElementById('historyContainer');
+
+            if (tab === 'available') {
+                btnAvail.className = "flex-1 py-2 rounded-lg font-bold text-sm bg-brandTeal text-white";
+                btnHist.className = "flex-1 py-2 rounded-lg font-bold text-sm bg-gray-800 text-gray-400 hover:text-white transition";
+                reqContainer.classList.remove('hidden');
+                histContainer.classList.add('hidden');
+                reqContainer.innerHTML = '';
+                if (isOnline) fetchPendingOrders();
+            } else {
+                btnHist.className = "flex-1 py-2 rounded-lg font-bold text-sm bg-brandTeal text-white";
+                btnAvail.className = "flex-1 py-2 rounded-lg font-bold text-sm bg-gray-800 text-gray-400 hover:text-white transition";
+                reqContainer.classList.add('hidden');
+                histContainer.classList.remove('hidden');
+                loadDriverHistory();
+            }
+        }
+
+        function initDriverDashboard() {
+            const toggleBtn = document.getElementById('toggleOnlineBtn');
+            toggleBtn.addEventListener('click', () => {
+                isOnline = !isOnline;
+                if (isOnline) {
+                    document.getElementById('statusSub').innerText = "Listening for new requests...";
+                    toggleBtn.innerText = "GO OFFLINE"; 
+                    toggleBtn.className = "bg-red-500 hover:bg-red-400 text-white font-black py-2.5 px-6 rounded-xl transition shadow-lg shadow-red-500/30";
+                    
+                    document.getElementById('offlineMsg').classList.add('hidden');
+                    document.getElementById('requestsContainer').classList.remove('hidden');
+                    document.getElementById('driverTabs').classList.remove('hidden');
+                    
+                    listenForOrders();
+                    playPing();
+                } else {
+                    document.getElementById('statusSub').innerText = "You are offline";
+                    toggleBtn.innerText = "GO ONLINE"; 
+                    toggleBtn.className = "bg-green-500 hover:bg-green-600 text-white font-black py-2.5 px-6 rounded-xl transition shadow-lg";
+                    
+                    document.getElementById('requestsContainer').classList.add('hidden');
+                    document.getElementById('driverTabs').classList.add('hidden');
+                    document.getElementById('offlineMsg').classList.remove('hidden');
+                }
+            });
+        }
+
+        function listenForOrders() {
+            fetchPendingOrders();
+            db.channel('custom-insert-channel').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, payload => {
+                if(payload.new.status === 'pending') {
+                    playPing();
+                    addOrderToUI(payload.new);
+                }
+            }).subscribe();
+        }
+
+        async function fetchPendingOrders() {
+            if (currentActiveOrderId) return;
+            const { data } = await db.from('orders').select('*').eq('status', 'pending').order('created_at', { ascending: false });
+            if (data) data.forEach(order => addOrderToUI(order));
+        }
+
+        function listenForClientCancel() {
+            if (globalTrackingChannel) db.removeChannel(globalTrackingChannel);
+            globalTrackingChannel = db.channel('global-cancel-listener')
+                .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, payload => {
+                    const updated = payload.new;
+                    if (updated.id === currentActiveOrderId && updated.status === 'client_cancelled') {
+                        alert("⚠️ The client has cancelled this delivery.");
+                        localStorage.removeItem('bw_active_order');
+                        currentActiveOrderId = null;
+                        location.reload();
+                    }
+                }).subscribe();
+        }
+
+        async function loadDriverHistory() {
+            const { data, error } = await db.from('orders')
+                .select('*')
+                .eq('driver_phone', currentDriver.phone)
+                .in('status', ['accepted', 'delivered', 'client_cancelled'])
+                .order('created_at', { ascending: false });
+            
+            const container = document.getElementById('historyContainer');
+            container.innerHTML = '';
+
+            if (error) { container.innerHTML = `<p class="text-center text-red-500 mt-10">Error: ${error.message}</p>`; return; }
+            if (!data || data.length === 0) { container.innerHTML = '<p class="text-center text-gray-500 mt-10">No deliveries yet.</p>'; return; }
+
+            data.forEach(order => {
+                let badge = '', actionBtn = '';
+                if (order.status === 'accepted') {
+                    badge = '<span class="text-blue-500 text-xs font-bold">In Transit</span>';
+                    actionBtn = `<button onclick="cancelRequestById(${order.id})" class="mt-2 text-xs bg-red-900/50 hover:bg-red-800 text-red-200 font-bold py-1 px-3 rounded border border-red-700 transition w-full">Cancel / Reassign</button>`;
+                } else if (order.status === 'delivered') {
+                    badge = '<span class="text-green-500 text-xs font-bold">Delivered</span>';
+                } else if (order.status === 'client_cancelled') {
+                    badge = '<span class="text-red-500 text-xs font-bold">Cancelled</span>';
+                }
+                
+                container.innerHTML += `
+                    <div id="history-card-${order.id}" class="bg-darkCard rounded-xl p-4 border border-gray-700 flex justify-between items-center mb-3">
+                        <div>
+                            <p class="text-white font-bold text-sm">${order.tracking_ref || '#BW-'+order.id}</p>
+                            <p class="text-xs text-gray-400 mt-1">${new Date(order.created_at).toLocaleDateString()}</p>
+                        </div>
+                        <div class="text-right flex flex-col items-end">
+                            <p class="text-green-400 font-black text-sm mb-1">${order.price_fcfa} FCFA</p>
+                            ${badge}
+                            ${actionBtn}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function addOrderToUI(order) {
+            if (currentActiveOrderId || !isOnline) return;
+            if(document.getElementById(`order-card-${order.id}`)) return;
+            
+            const safeLandmark = order.landmark ? order.landmark : '';
+            const card = document.createElement('div');
+            card.id = `order-card-${order.id}`;
+            card.className = "bg-darkCard rounded-2xl p-5 border border-gray-700 shadow-xl relative overflow-hidden transition hover:border-gray-500 mb-4";
+            card.innerHTML = `
+                <div class="absolute top-0 left-0 w-1.5 h-full bg-brandOrange"></div>
+                <div class="flex justify-between items-start mb-4">
+                    <div><p class="text-2xl font-black text-green-400">${order.price_fcfa} FCFA</p><p class="text-xs text-gray-400 font-bold mt-1">Est. ${order.distance_km} km • ${order.duration_min} mins</p></div>
+                </div>
+                <div class="mb-4">
+                    <p class="text-[10px] text-gray-400 font-bold uppercase">Pickup: <span class="text-gray-200">${order.pickup_address}</span></p>
+                    <p class="text-[10px] text-gray-400 font-bold uppercase mt-2">Dropoff: <span class="text-gray-200">${order.dropoff_address}</span></p>
+                    ${safeLandmark ? `<p class="text-xs text-brandTeal font-bold mt-1">${safeLandmark}</p>` : ''}
+                </div>
+                <div class="flex gap-3">
+                    <button class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 rounded-xl transition" onclick="document.getElementById('order-card-${order.id}').remove()">Reject</button>
+                    <button class="flex-[2] bg-brandTeal hover:bg-sky-500 text-white font-black py-3 rounded-xl transition" onclick="acceptRequest(${order.id}, '${order.price_fcfa}', '${order.receiver_phone}', '${safeLandmark}', '${order.dropoff_address}', ${order.dropoff_lat}, ${order.dropoff_lng})">Accept</button>
+                </div>
+            `;
+            document.getElementById('requestsContainer').prepend(card);
+        }
+
+        async function acceptRequest(orderId, price, receiverPhone, landmark, dropoffAddress, lat, lng) {
+            if (currentActiveOrderId) { alert("⚠️ You already have an active delivery in progress."); return; }
+
+            const acceptTime = new Date().toISOString();
+            
+            const { data, error } = await db.from('orders').update({ 
+                status: 'accepted', accepted_at: acceptTime, driver_name: currentDriver.full_name, driver_phone: currentDriver.phone
+            }).eq('id', orderId).eq('status', 'pending').select();
+            
+            if (error || !data || data.length === 0) {
+                alert("Sorry, this order has already been taken by another driver.");
+                document.getElementById(`order-card-${orderId}`)?.remove();
+                return;
+            }
+
+            currentActiveOrderId = orderId;
+            localStorage.setItem('bw_active_order', orderId);
+
+            document.getElementById('requestsContainer').classList.add('hidden');
+            document.getElementById('driverTabs').classList.add('hidden');
+            
+            showActiveDeliveryCard({
+                id: orderId,
+                price_fcfa: price,
+                receiver_phone: receiverPhone,
+                dropoff_lat: lat,
+                dropoff_lng: lng,
+                dropoff_address: dropoffAddress // <--- Passed text address to active card
+            });
+
+            loadDriverHistory();
+        }
+
+        function startGPS() {
+            if ("geolocation" in navigator) {
+                watchId = navigator.geolocation.watchPosition((pos) => {
+                    if(driverMapInstance && !driverMarker) driverMarker = L.marker([pos.coords.latitude, pos.coords.longitude]).addTo(driverMapInstance);
+                    else if (driverMarker) driverMarker.setLatLng([pos.coords.latitude, pos.coords.longitude]);
+                });
+                dbWatchId = navigator.geolocation.watchPosition(async (pos) => {
+                    if (!currentActiveOrderId) return;
+                    await db.from('orders').update({ driver_lat: pos.coords.latitude, driver_lng: pos.coords.longitude }).eq('id', currentActiveOrderId);
+                });
+            }
+        }
+
+        async function completeDelivery() {
+            await db.from('orders').update({ status: 'delivered', delivered_at: new Date().toISOString() }).eq('id', currentActiveOrderId);
+            localStorage.removeItem('bw_active_order');
+            currentActiveOrderId = null;
+            alert("Delivery Complete!"); location.reload();
+        }
+
+        async function cancelRequestById(orderId) {
+            if (confirm("Cancel? This order will be reassigned to other drivers.")) {
+                const { error } = await db.from('orders').update({ 
+                    status: 'pending', driver_name: null, driver_phone: null, accepted_at: null, driver_lat: null, driver_lng: null
+                }).eq('id', orderId).eq('driver_phone', currentDriver.phone);
+
+                if (error) { alert("Cancel failed: " + error.message); return; }
+
+                if (currentActiveOrderId == orderId) {
+                    localStorage.removeItem('bw_active_order');
+                    currentActiveOrderId = null;
+                    
+                    document.getElementById('activeDelivery').classList.add('hidden');
+                    document.getElementById('activeDelivery').innerHTML = '';
+                    document.getElementById('requestsContainer').classList.remove('hidden');
+                    document.getElementById('driverTabs').classList.remove('hidden');
+                    document.getElementById('requestsContainer').innerHTML = '';
+                    if (isOnline) fetchPendingOrders();
+                }
+                loadDriverHistory();
+            }
+        }
+    </script>
+</body>
+</html>
