@@ -24,7 +24,6 @@
             <div><h1 class="text-lg font-black text-white tracking-tighter leading-none">BIG WAVES</h1><p class="text-[10px] text-brandTeal font-bold tracking-widest uppercase mt-1">Driver Portal</p></div>
         </div>
         <div class="flex items-center gap-3">
-            <!-- LANGUAGE TOGGLE -->
             <div class="flex items-center bg-gray-900 rounded-lg p-1 border border-gray-700">
                 <button id="btn-en" onclick="setLanguage('en')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">EN</button>
                 <button id="btn-fr" onclick="setLanguage('fr')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">FR</button>
@@ -55,7 +54,13 @@
                 <div><label data-i18n="dr_phone" class="block text-xs font-bold text-gray-400 mb-1">Phone Number</label><input type="tel" id="regPhone" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
                 <div><label data-i18n="dr_email" class="block text-xs font-bold text-gray-400 mb-1">Email Address</label><input type="email" id="regEmail" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
                 <div><label data-i18n="dr_address" class="block text-xs font-bold text-gray-400 mb-1">Current Address</label><input type="text" id="regAddress" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
-                <div><label data-i18n="dr_id_num" class="block text-xs font-bold text-gray-400 mb-1">ID Card Number</label><input type="text" id="regIdNum" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
+                
+                <!-- ID Card Number with validation -->
+                <div>
+                    <label data-i18n="dr_id_num" class="block text-xs font-bold text-gray-400 mb-1">ID Card Number (12 digits)</label>
+                    <input type="text" id="regIdNum" required maxlength="12" placeholder="e.g. 123456789012" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal">
+                </div>
+                
                 <div class="grid grid-cols-2 gap-2">
                     <div><label data-i18n="dr_id_issue" class="block text-xs font-bold text-gray-400 mb-1">ID Issue Date</label><input type="date" id="regIdIssue" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
                     <div><label data-i18n="dr_id_expiry" class="block text-xs font-bold text-gray-400 mb-1">ID Expiry Date</label><input type="date" id="regIdExpiry" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
@@ -133,11 +138,25 @@
             }
         }
 
+        // 🚀 ID VALIDATION: Enforce exactly 12 numeric characters
+        document.getElementById('regIdNum').addEventListener('input', function(e) {
+            this.value = this.value.replace(/\D/g, ''); // Strip non-digits
+            if (this.value.length > 12) this.value = this.value.slice(0, 12); // Max 12
+        });
+
         document.getElementById('signupForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = document.getElementById('regBtn');
             const msg = document.getElementById('signupMsg');
             
+            const idNum = document.getElementById('regIdNum').value.trim();
+            if (idNum.length !== 12) {
+                msg.innerText = "ID Card Number must be exactly 12 digits.";
+                msg.className = "text-center text-xs font-bold text-red-400 mt-2";
+                msg.classList.remove('hidden');
+                return;
+            }
+
             btn.innerText = "Checking details..."; btn.disabled = true;
             msg.classList.add('hidden');
 
@@ -192,7 +211,7 @@
                     phone: phone,
                     email: email,
                     address: document.getElementById('regAddress').value,
-                    id_card_number: document.getElementById('regIdNum').value,
+                    id_card_number: idNum, // 🚀 Saved as validated 12-digit string
                     id_issue_date: document.getElementById('regIdIssue').value,
                     id_expiry_date: document.getElementById('regIdExpiry').value,
                     profile_photo_url: photoUrl,
