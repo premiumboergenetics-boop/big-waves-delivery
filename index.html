@@ -39,7 +39,6 @@
             </nav>
 
             <div class="flex items-center gap-3 shrink-0">
-                <!-- LANGUAGE TOGGLE -->
                 <div class="flex items-center bg-gray-900 rounded-lg p-1 border border-gray-700">
                     <button id="btn-en" onclick="setLanguage('en')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">EN</button>
                     <button id="btn-fr" onclick="setLanguage('fr')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">FR</button>
@@ -51,7 +50,7 @@
 
     <main class="flex-1 w-full flex flex-col items-center pb-32 overflow-y-auto">
 
-        <!-- Public Tracking Screen (Search) -->
+        <!-- Public Tracking Screen -->
         <div id="publicTrackingScreen" class="hidden w-full max-w-md mt-12 p-8 bg-white rounded-2xl shadow-xl border border-gray-100">
             <h2 data-i18n="track_title" class="text-2xl font-black text-brandNavy mb-2 text-center">Track Your Delivery</h2>
             <p data-i18n="track_sub" class="text-gray-500 text-sm text-center mb-6">Enter the tracking code provided when you booked.</p>
@@ -93,7 +92,6 @@
 
         <!-- App Screen (Booking & Tracking) -->
         <div id="appScreen" class="hidden w-full max-w-6xl px-4 py-8 flex flex-col md:flex-row gap-8">
-            <!-- UPDATED: Left Sidebar with data-i18n -->
             <div class="hidden md:flex flex-col w-1/3 gap-6">
                 <div class="rounded-2xl overflow-hidden shadow-lg h-64 relative group">
                     <img id="bookingHeroImg" alt="Delivery Bike" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
@@ -221,7 +219,6 @@
         let activeOrderId = null;
         let activeOrderRef = null;
 
-        // Fetch dynamic images from database, fallback to config
         async function loadPageImages() {
             document.getElementById('navLogo').src = SITE_CONFIG.images.logo;
             let bookingImg = SITE_CONFIG.images.bookingHero;
@@ -395,13 +392,15 @@
             calculatePrice();
         }
 
+        // 🚀 UPDATED: Allow manual typing and better searching
         let searchTimeout;
         document.getElementById('dropoffInput').addEventListener('input', function() {
             const query = this.value;
             clearTimeout(searchTimeout);
             if (query.length < 3) { document.getElementById('searchResults').classList.add('hidden'); return; }
+            
             searchTimeout = setTimeout(async () => {
-                const url = `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(query + ", Cameroon")}&limit=5&apiKey=${GEOAPIFY_API_KEY}`;
+                const url = `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(query)}&filter=countrycode:cm&limit=10&apiKey=${GEOAPIFY_API_KEY}`;
                 const response = await fetch(url);
                 const data = await response.json();
                 const resultsUl = document.getElementById('searchResults');
@@ -422,6 +421,23 @@
                 }
             }, 500);
         });
+
+        // 🚀 If the user types an address but doesn't click a suggestion, this grabs it when they click the confirm button
+        async function geocodeManualInput() {
+            const address = document.getElementById('dropoffInput').value.trim();
+            if (!address || address.startsWith('Lat:')) return false;
+            
+            const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(address)}&filter=countrycode:cm&limit=1&apiKey=${GEOAPIFY_API_KEY}`;
+            const res = await fetch(url);
+            const data = await res.json();
+            
+            if (data.features && data.features.length > 0) {
+                const place = data.features[0];
+                setDropoff(place.properties.lat, place.properties.lon, place.properties.formatted);
+                return true;
+            }
+            return false;
+        }
 
         function haversineKm(lat1, lng1, lat2, lng2) {
             const R = 6371;
@@ -624,11 +640,22 @@
             }, FALLBACK_TIMEOUT_MS);
         }
 
+        // 🚀 UPDATED: Handles the manual address geocode before booking
         document.getElementById('bookBtn').addEventListener('click', async () => {
+            // If the user typed an address but didn't pick a suggestion, geocode it now
+            if (!dropoffCoords || !document.getElementById('dropoffInput').value.startsWith('Lat:')) {
+                const success = await geocodeManualInput();
+                if (!success && !dropoffCoords) {
+                    alert("Could not find this exact address. Please click the map or select from the dropdown.");
+                    return;
+                }
+            }
+            
             if (!calculatedTotal) {
                 alert("Still calculating fare. Please wait a moment.");
                 return;
             }
+            
             const btn = document.getElementById('bookBtn');
             btn.innerText = "Processing..."; btn.disabled = true;
             const trackingRef = 'BW-' + Math.floor(10000 + Math.random() * 90000);
