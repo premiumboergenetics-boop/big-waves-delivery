@@ -18,6 +18,8 @@
         body { font-family: 'Inter', sans-serif; }
         #map { height: 280px; width: 100%; border-radius: 0.75rem; z-index: 10; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
         .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        @keyframes spin-slow { to { transform: rotate(360deg); } }
+        .spinner-geo { display: inline-block; width: 14px; height: 14px; border: 2px solid #f97316; border-top-color: transparent; border-radius: 50%; animation: spin-slow 0.8s linear infinite; vertical-align: middle; }
     </style>
 </head>
 <body class="bg-brandLight text-gray-800 h-screen flex flex-col">
@@ -106,21 +108,29 @@
                 <div id="bookingScreen" class="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8">
                     <h2 data-i18n="book_title" class="text-2xl font-black text-brandNavy mb-6">Book a Delivery</h2>
                     <div id="map" class="mb-6"></div>
+
+                    <!-- GPS error / fallback banner -->
+                    <div id="geoStatusBanner" class="hidden mb-4 p-4 rounded-xl text-sm border"></div>
+
                     <div class="space-y-4 relative z-20">
                         <div class="flex items-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
                             <div class="w-4 h-4 bg-brandTeal rounded-full ring-4 ring-teal-100 shrink-0"></div>
-                            <div class="flex-1"><p data-i18n="pickup_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Pickup Location</p><input type="text" id="pickupInput" placeholder="Detecting actual GPS..." disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none"></div>
+                            <div class="flex-1">
+                                <p data-i18n="pickup_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Pickup Location</p>
+                                <input type="text" id="pickupInput" placeholder="Detecting actual GPS..." class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
+                            </div>
+                            <button id="retryGeoBtn" onclick="retryGeolocation()" class="hidden text-xs bg-brandTeal text-white font-bold px-3 py-1.5 rounded-lg shrink-0">Retry GPS</button>
                         </div>
                         <div class="relative">
                             <div class="flex items-center gap-4 bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition">
                                 <div class="w-4 h-4 bg-brandOrange rounded-full ring-4 ring-orange-100 shrink-0"></div>
-                                <div class="flex-1"><p data-i18n="dropoff_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Drop-off Location</p><input type="text" id="dropoffInput" placeholder="Search area or tap map..." autocomplete="off" disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none disabled:opacity-50"></div>
+                                <div class="flex-1"><p data-i18n="dropoff_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Drop-off Location</p><input type="text" id="dropoffInput" placeholder="Search area or tap map..." autocomplete="off" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none"></div>
                             </div>
                             <ul id="searchResults" class="absolute left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-56 overflow-y-auto hidden z-50"></ul>
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition"><p data-i18n="landmark_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Landmark (Optional)</p><input type="text" id="landmarkInput" placeholder="e.g. Next to Total" disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none disabled:opacity-50"></div>
-                            <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition"><p data-i18n="receiver_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Receiver Phone</p><input type="tel" id="receiverPhone" placeholder="6XX XX XX XX" disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none disabled:opacity-50"></div>
+                            <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition"><p data-i18n="landmark_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Landmark (Optional)</p><input type="text" id="landmarkInput" placeholder="e.g. Next to Total" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none"></div>
+                            <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition"><p data-i18n="receiver_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Receiver Phone</p><input type="tel" id="receiverPhone" placeholder="6XX XX XX XX" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none"></div>
                         </div>
                     </div>
 
@@ -196,6 +206,163 @@
         let fallbackApplied = false, fallbackTimer = null, fallbackCountdownInterval = null;
         let activeOrderId = null, activeOrderRef = null;
 
+        // ============================================================
+        // ROBUST GEOLOCATION
+        // ============================================================
+        function isSecureContext() {
+            return location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        }
+
+        /**
+         * Resolves { lat, lng, accuracy } or rejects with a friendly message.
+         * Never hangs: uses a hard timeout and a low-accuracy retry.
+         */
+        function getLocationRobust({ timeoutMs = 12000 } = {}) {
+            return new Promise((resolve, reject) => {
+                if (!('geolocation' in navigator)) {
+                    return reject(new Error('Geolocation is not supported by this browser.'));
+                }
+                if (!isSecureContext()) {
+                    return reject(new Error('Location requires HTTPS. Please open this site on a secure connection.'));
+                }
+
+                const attempt = (opts, isRetry) => {
+                    let settled = false;
+
+                    const onSuccess = (pos) => {
+                        if (settled) return;
+                        settled = true;
+                        resolve({
+                            lat: pos.coords.latitude,
+                            lng: pos.coords.longitude,
+                            accuracy: pos.coords.accuracy
+                        });
+                    };
+
+                    const onError = (err) => {
+                        if (settled) return;
+
+                        // First attempt was high accuracy and it timed out / was unavailable → retry low accuracy
+                        if (!isRetry && (err.code === err.TIMEOUT || err.code === err.POSITION_UNAVAILABLE)) {
+                            settled = true;
+                            console.warn('[Geo] High-accuracy failed, retrying with low accuracy (WiFi/cell)…');
+                            return attempt({ enableHighAccuracy: false, timeout: timeoutMs, maximumAge: 120000 }, true);
+                        }
+
+                        settled = true;
+                        let msg = 'Could not detect your position.';
+                        switch (err.code) {
+                            case err.PERMISSION_DENIED:
+                                msg = 'Location permission denied. Tap the 🔒 icon in your browser address bar → allow Location → then tap Retry GPS.';
+                                break;
+                            case err.POSITION_UNAVAILABLE:
+                                msg = 'GPS signal unavailable. Move near a window or outdoors, then tap Retry GPS.';
+                                break;
+                            case err.TIMEOUT:
+                                msg = 'GPS timed out. Make sure Location is ON and you have a clear view of the sky, then tap Retry GPS.';
+                                break;
+                        }
+                        reject(new Error(msg));
+                    };
+
+                    navigator.geolocation.getCurrentPosition(onSuccess, onError, opts);
+                };
+
+                attempt({ enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 30000 }, false);
+            });
+        }
+
+        function setPickupFromCoords(lat, lng, label = "My Current Location (GPS)") {
+            pickupCoords = { lat, lng };
+            if (map) {
+                map.setView([lat, lng], 16);
+                if (pickupMarker) map.removeLayer(pickupMarker);
+                pickupMarker = L.marker([lat, lng]).addTo(map);
+            }
+            document.getElementById('pickupInput').value = label;
+            document.getElementById('pickupInput').disabled = false;
+            document.getElementById('retryGeoBtn').classList.add('hidden');
+            // Now allow the rest of the form to work
+            ['dropoffInput', 'landmarkInput', 'receiverPhone'].forEach(id => {
+                document.getElementById(id).disabled = false;
+            });
+            checkFormStatus();
+            findNearestDriver();
+        }
+
+        function showGeoBanner(message, type = 'warning', showRetry = true) {
+            const banner = document.getElementById('geoStatusBanner');
+            banner.classList.remove('hidden');
+            banner.className = 'mb-4 p-4 rounded-xl text-sm border ' + (
+                type === 'error'
+                    ? 'bg-red-50 border-red-200 text-red-700'
+                    : 'bg-orange-50 border-orange-200 text-orange-700'
+            );
+            banner.innerHTML = `
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex-1">
+                        <p class="font-bold mb-1">${type === 'error' ? '⚠️ Location unavailable' : '📍 Location issue'}</p>
+                        <p class="text-xs leading-relaxed">${message}</p>
+                        <p class="text-xs mt-2 opacity-80">You can also type your <strong>pickup address</strong> in the field above — no need to wait for GPS.</p>
+                    </div>
+                    ${showRetry ? '<button onclick="retryGeolocation()" class="text-xs bg-white border border-current font-bold px-3 py-1.5 rounded-lg shrink-0">Retry</button>' : ''}
+                </div>
+            `;
+            document.getElementById('retryGeoBtn').classList.remove('hidden');
+            // Allow manual pickup typing + drop-off even before GPS succeeds
+            ['dropoffInput', 'landmarkInput', 'receiverPhone'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.disabled = false;
+            });
+            const pickupInput = document.getElementById('pickupInput');
+            pickupInput.disabled = false;
+            pickupInput.placeholder = "Type your pickup address or tap Retry GPS";
+        }
+
+        async function requestGeolocation() {
+            const banner = document.getElementById('geoStatusBanner');
+            banner.classList.add('hidden');
+            const pickupInput = document.getElementById('pickupInput');
+            pickupInput.value = '';
+            pickupInput.placeholder = 'Detecting actual GPS...';
+            document.getElementById('retryGeoBtn').classList.add('hidden');
+
+            try {
+                const { lat, lng, accuracy } = await getLocationRobust();
+                console.log(`[Geo] Got fix ±${Math.round(accuracy)}m`);
+                setPickupFromCoords(lat, lng);
+            } catch (err) {
+                console.warn('[Geo] Failed:', err.message);
+                showGeoBanner(err.message, 'error', true);
+            }
+        }
+
+        window.retryGeolocation = function () {
+            requestGeolocation();
+        };
+
+        // Manual pickup address → geocode
+        let pickupSearchTimeout;
+        document.getElementById('pickupInput').addEventListener('input', function () {
+            const q = this.value.trim();
+            clearTimeout(pickupSearchTimeout);
+            if (q.length < 4 || q.startsWith('My Current')) return;
+            pickupSearchTimeout = setTimeout(async () => {
+                try {
+                    const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(q)}&filter=countrycode:cm&limit=1&apiKey=${GEOAPIFY_API_KEY}`;
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    if (data.features && data.features.length > 0) {
+                        const place = data.features[0];
+                        setPickupFromCoords(place.properties.lat, place.properties.lon, place.properties.formatted);
+                        document.getElementById('geoStatusBanner').classList.add('hidden');
+                    }
+                } catch (e) { console.warn('Pickup geocode failed:', e); }
+            }, 800);
+        });
+
+        // ============================================================
+
         async function loadPageImages() {
             document.getElementById('navLogo').src = SITE_CONFIG.images.logo;
             document.getElementById('bookingHeroImg').src = SITE_CONFIG.images.bookingHero;
@@ -243,8 +410,17 @@
         function showAppScreen() { hideAllScreens(); document.getElementById('appScreen').classList.remove('hidden'); document.getElementById('appScreen').classList.add('flex'); document.getElementById('actionBar').classList.remove('hidden'); document.getElementById('logoutBtn').classList.remove('hidden'); if(!map) initMap(); }
 
         function initMap() {
-            map = L.map('map').setView([4.0511, 9.7679], 13); L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png').addTo(map);
-            if ("geolocation" in navigator) { navigator.geolocation.getCurrentPosition((pos) => { pickupCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude }; map.setView([pickupCoords.lat, pickupCoords.lng], 16); if(pickupMarker) map.removeLayer(pickupMarker); pickupMarker = L.marker([pickupCoords.lat, pickupCoords.lng]).addTo(map); document.getElementById('pickupInput').value = "My Current Location (GPS)"; const inputs = ['dropoffInput', 'landmarkInput', 'receiverPhone']; inputs.forEach(id => { document.getElementById(id).disabled = false; }); map.on('click', function(e) { setDropoff(e.latlng.lat, e.latlng.lng, null); }); findNearestDriver(); }); }
+            map = L.map('map').setView([4.0511, 9.7679], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png').addTo(map);
+
+            // Wire map click for drop-off IMMEDIATELY (not inside geolocation callback)
+            map.on('click', function (e) {
+                if (!e || !e.latlng) return;
+                setDropoff(e.latlng.lat, e.latlng.lng, null);
+            });
+
+            // Kick off geolocation (won't hang — robust wrapper with timeout + retry)
+            requestGeolocation();
         }
 
         function setDropoff(lat, lng, addressName) { dropoffCoords = { lat, lng }; if(dropoffMarker) map.removeLayer(dropoffMarker); dropoffMarker = L.marker([lat, lng]).addTo(map); document.getElementById('dropoffInput').value = addressName || `Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`; calculatePrice(); }
@@ -295,7 +471,7 @@
 
         function checkFormStatus() {
             const bookBtn = document.getElementById('bookBtn'); const phoneOk = document.getElementById('receiverPhone').value.replace(/\s/g,'').length >= 8; const lang = localStorage.getItem('bw_lang') || 'en'; const t = translations[lang] || translations['en'];
-            if (dropoffCoords && phoneOk && calculatedTotal > 0) { bookBtn.disabled = false; bookBtn.className = "w-full bg-brandOrange hover:bg-orange-500 text-white font-black text-lg py-4 rounded-xl shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer"; const assignText = nearestDriver && !fallbackApplied ? (lang === 'fr' ? ' (chauffeur assigné)' : ' (driver assigned)') : ''; const btnText = lang === 'fr' ? 'Confirmer la Livraison' : 'Confirm Delivery'; bookBtn.innerText = `${btnText} - ${calculatedTotal} FCFA${assignText}`; } else { bookBtn.disabled = true; bookBtn.className = "w-full bg-gray-300 text-gray-500 font-black text-lg py-4 rounded-xl cursor-not-allowed transition-all"; if (!dropoffCoords) bookBtn.innerText = t.btn_select_dropoff || "Select Drop-off Location"; else if (!phoneOk) bookBtn.innerText = t.btn_enter_phone || "Enter Receiver Phone"; else bookBtn.innerText = t.btn_calc_driver || "Calculating nearest driver..."; }
+            if (pickupCoords && dropoffCoords && phoneOk && calculatedTotal > 0) { bookBtn.disabled = false; bookBtn.className = "w-full bg-brandOrange hover:bg-orange-500 text-white font-black text-lg py-4 rounded-xl shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer"; const assignText = nearestDriver && !fallbackApplied ? (lang === 'fr' ? ' (chauffeur assigné)' : ' (driver assigned)') : ''; const btnText = lang === 'fr' ? 'Confirmer la Livraison' : 'Confirm Delivery'; bookBtn.innerText = `${btnText} - ${calculatedTotal} FCFA${assignText}`; } else { bookBtn.disabled = true; bookBtn.className = "w-full bg-gray-300 text-gray-500 font-black text-lg py-4 rounded-xl cursor-not-allowed transition-all"; if (!pickupCoords) bookBtn.innerText = "Waiting for GPS (or type pickup address)"; else if (!dropoffCoords) bookBtn.innerText = t.btn_select_dropoff || "Select Drop-off Location"; else if (!phoneOk) bookBtn.innerText = t.btn_enter_phone || "Enter Receiver Phone"; else bookBtn.innerText = t.btn_calc_driver || "Calculating nearest driver..."; }
         }
         document.getElementById('landmarkInput').addEventListener('input', checkFormStatus);
         document.getElementById('receiverPhone').addEventListener('input', checkFormStatus);
@@ -310,10 +486,11 @@
         }
 
         document.getElementById('bookBtn').addEventListener('click', async () => {
+            if (!pickupCoords) { alert("Please wait for GPS or type your pickup address."); return; }
             if (!dropoffCoords || !document.getElementById('dropoffInput').value.startsWith('Lat:')) { const success = await geocodeManualInput(); if (!success && !dropoffCoords) { alert("Could not find this exact address. Please click the map or select from the dropdown."); return; } }
             if (!calculatedTotal) { alert("Still calculating fare. Please wait a moment."); return; }
             const btn = document.getElementById('bookBtn'); btn.innerText = "Processing..."; btn.disabled = true; const trackingRef = 'BW-' + Math.floor(10000 + Math.random() * 90000); const landmarkVal = document.getElementById('landmarkInput').value.trim() || ""; const targetPhone = nearestDriver && !fallbackApplied ? nearestDriver.phone : null;
-            const { data, error } = await db.from('orders').insert([{ client_phone: currentUserEmail, pickup_address: "GPS Location", dropoff_address: document.getElementById('dropoffInput').value, distance_km: parseFloat(document.getElementById('distanceTimeText').innerText), duration_min: 0, price_fcfa: calculatedTotal, status: 'pending', landmark: landmarkVal, receiver_phone: document.getElementById('receiverPhone').value, dropoff_lat: dropoffCoords.lat, dropoff_lng: dropoffCoords.lng, tracking_ref: trackingRef, target_driver_phone: targetPhone, driver_approach_cost_fcfa: driverApproachCost, fallback_broadcast: fallbackApplied }]).select().single();
+            const { data, error } = await db.from('orders').insert([{ client_phone: currentUserEmail, pickup_address: document.getElementById('pickupInput').value || "GPS Location", dropoff_address: document.getElementById('dropoffInput').value, distance_km: parseFloat(document.getElementById('distanceTimeText').innerText), duration_min: 0, price_fcfa: calculatedTotal, status: 'pending', landmark: landmarkVal, receiver_phone: document.getElementById('receiverPhone').value, dropoff_lat: dropoffCoords.lat, dropoff_lng: dropoffCoords.lng, tracking_ref: trackingRef, target_driver_phone: targetPhone, driver_approach_cost_fcfa: driverApproachCost, fallback_broadcast: fallbackApplied }]).select().single();
             if (error) { alert("Error: " + error.message); btn.innerText = "Try Again"; btn.disabled = false; return; } 
             activeOrderId = data.id; activeOrderRef = trackingRef; document.getElementById('displayTrackingRef').innerText = trackingRef; startTracking(data.id); if (targetPhone) { startBroadcastFallback(data.id); }
         });
