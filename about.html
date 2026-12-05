@@ -13,13 +13,27 @@
         tailwind.config = { theme: { extend: { colors: { brandTeal: '#0ea5e9', brandNavy: '#0f172a', brandOrange: '#f97316', brandLight: '#f8fafc' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
     </script>
     <style>
-        @keyframes scroll-left { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
-        @keyframes scroll-right { 0% { transform: translateX(-50%); } 100% { transform: translateX(0); } }
-        .marquee-container { overflow: hidden; white-space: nowrap; width: 100%; display: flex; }
-        .marquee-content { display: flex; gap: 1rem; width: max-content; }
-        .marquee-left { animation: scroll-left 25s linear infinite; }
-        .marquee-right { animation: scroll-right 25s linear infinite; }
-        .marquee-container:hover .marquee-content { animation-play-state: paused; }
+        /* Fading banner: all slides stacked, opacity toggled by JS */
+        .banner-slide {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 1.2s ease-in-out;
+            will-change: opacity;
+        }
+        .banner-slide.active {
+            opacity: 1;
+        }
+        @keyframes subtle-zoom {
+            0%   { transform: scale(1); }
+            100% { transform: scale(1.08); }
+        }
+        .banner-slide.active {
+            animation: subtle-zoom 8s ease-in-out forwards;
+        }
     </style>
 </head>
 <body class="bg-brandLight font-sans text-gray-800 flex flex-col min-h-screen">
@@ -58,36 +72,14 @@
             <p data-i18n="about_sub" class="text-lg text-gray-600 max-w-2xl mx-auto">We are Big Waves. We connect businesses and individuals with reliable, fast, and transparent motorcycle delivery services.</p>
         </div>
 
-        <div class="space-y-4 mb-16 opacity-90">
-            <div class="marquee-container -rotate-1 scale-105 shadow-xl">
-                <div class="marquee-content marquee-left">
-                    <img id="gal1a" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 1">
-                    <img id="gal2a" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 2">
-                    <img id="gal3a" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 3">
-                    <img id="gal4a" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 4">
-                    <img id="gal5a" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 5">
-                    
-                    <img id="gal1b" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 1">
-                    <img id="gal2b" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 2">
-                    <img id="gal3b" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 3">
-                    <img id="gal4b" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 4">
-                    <img id="gal5b" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 5">
-                </div>
-            </div>
-            <div class="marquee-container rotate-1 scale-105 shadow-xl">
-                <div class="marquee-content marquee-right">
-                    <img id="gal6a" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 6">
-                    <img id="gal4c" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 4">
-                    <img id="gal2c" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 2">
-                    <img id="gal5c" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 5">
-                    <img id="gal3c" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 3">
-                    
-                    <img id="gal6b" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 6">
-                    <img id="gal4d" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 4">
-                    <img id="gal2d" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 2">
-                    <img id="gal5d" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 5">
-                    <img id="gal3d" class="h-48 w-72 object-cover rounded-xl shadow-md border-4 border-white bg-gray-200" alt="Delivery 3">
-                </div>
+        <!-- ===== FADING BANNER GALLERY (4-6 images) ===== -->
+        <div class="max-w-6xl mx-auto px-4 mb-16">
+            <div id="fadeBanner" class="relative w-full aspect-[16/7] md:aspect-[16/6] rounded-2xl overflow-hidden shadow-2xl bg-gray-900">
+                <!-- Slides injected by JS -->
+                <!-- Dark gradient overlay for text legibility -->
+                <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent z-10 pointer-events-none"></div>
+                <!-- Dot indicators -->
+                <div id="bannerDots" class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2"></div>
             </div>
         </div>
 
@@ -165,10 +157,87 @@
             aboutTeam: SITE_CONFIG.images.aboutTeam,
             gal1: SITE_CONFIG.images.gallery1,
             gal2: SITE_CONFIG.images.gallery2,
-            gal3: SITE_CONFIG.images.gallery3
+            gal3: SITE_CONFIG.images.gallery3,
+            gal4: SITE_CONFIG.images.gallery4,
+            gal5: SITE_CONFIG.images.gallery5,
+            gal6: SITE_CONFIG.images.gallery6
         };
 
-        function applyImages(mainImg, gal1, gal2, gal3, videoUrl) {
+        // ============ FADING BANNER ============
+        let bannerImages = [];
+        let bannerIndex = 0;
+        let bannerTimer = null;
+
+        function buildBanner(images) {
+            const banner = document.getElementById('fadeBanner');
+            const dotsContainer = document.getElementById('bannerDots');
+            const overlay = banner.querySelector('.absolute.inset-0'); // keep gradient overlay
+
+            // Clear old slides & dots (but keep gradient + dots container)
+            banner.querySelectorAll('.banner-slide').forEach(el => el.remove());
+            dotsContainer.innerHTML = '';
+
+            bannerImages = images.slice(0, 6); // max 6 images
+            if (bannerImages.length === 0) return;
+
+            // Create slide elements
+            bannerImages.forEach((src, i) => {
+                const img = document.createElement('img');
+                img.src = src;
+                img.alt = `Big Waves delivery ${i + 1}`;
+                img.className = 'banner-slide';
+                img.onerror = () => { img.src = defaults.gal1; };
+                // Insert BEFORE the gradient overlay so overlay stays on top
+                banner.insertBefore(img, overlay);
+
+                // Dot indicator
+                const dot = document.createElement('button');
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-white/40 hover:bg-white/80 transition-all duration-300';
+                dot.setAttribute('aria-label', `Go to slide ${i + 1}`);
+                dot.onclick = () => goToSlide(i);
+                dotsContainer.appendChild(dot);
+            });
+
+            // Activate first slide
+            bannerIndex = 0;
+            activateSlide(0);
+            startBannerRotation();
+        }
+
+        function activateSlide(idx) {
+            const slides = document.querySelectorAll('#fadeBanner .banner-slide');
+            const dots = document.querySelectorAll('#bannerDots button');
+            slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+            dots.forEach((d, i) => {
+                if (i === idx) {
+                    d.className = 'w-2.5 h-2.5 rounded-full bg-white transition-all duration-300 scale-125';
+                } else {
+                    d.className = 'w-2.5 h-2.5 rounded-full bg-white/40 hover:bg-white/80 transition-all duration-300';
+                }
+            });
+        }
+
+        function goToSlide(idx) {
+            bannerIndex = idx;
+            activateSlide(bannerIndex);
+            restartBannerRotation();
+        }
+
+        function startBannerRotation() {
+            if (bannerImages.length <= 1) return;
+            bannerTimer = setInterval(() => {
+                bannerIndex = (bannerIndex + 1) % bannerImages.length;
+                activateSlide(bannerIndex);
+            }, 4500); // change image every 4.5s
+        }
+
+        function restartBannerRotation() {
+            if (bannerTimer) clearInterval(bannerTimer);
+            startBannerRotation();
+        }
+        // ======================================
+
+        function applyMainMedia(mainImg, videoUrl) {
             const teamImg = document.getElementById('aboutTeamImg');
             const teamVideo = document.getElementById('aboutTeamVideo');
             const playOverlay = document.getElementById('aboutPlayOverlay');
@@ -185,17 +254,6 @@
                 teamVideo.classList.add('hidden');
                 playOverlay.classList.remove('hidden');
             }
-
-            ['gal1a','gal1b'].forEach(id => { const el = document.getElementById(id); el.src = gal1; el.onerror = () => el.src = defaults.gal1; });
-            ['gal2a','gal2b','gal2c','gal2d'].forEach(id => { const el = document.getElementById(id); el.src = gal2; el.onerror = () => el.src = defaults.gal2; });
-            ['gal3a','gal3b','gal3c','gal3d'].forEach(id => { const el = document.getElementById(id); el.src = gal3; el.onerror = () => el.src = defaults.gal3; });
-            ['gal4a','gal4b','gal4c','gal4d'].forEach(id => { const el = document.getElementById(id); el.src = gal1; el.onerror = () => el.src = defaults.gal1; });
-            ['gal5a','gal5b','gal5c','gal5d'].forEach(id => { const el = document.getElementById(id); el.src = gal2; el.onerror = () => el.src = defaults.gal2; });
-            ['gal6a','gal6b'].forEach(id => { const el = document.getElementById(id); el.src = gal3; el.onerror = () => el.src = defaults.gal3; });
-
-            document.getElementById('video1Placeholder').src = gal1;
-            document.getElementById('video2Placeholder').src = gal2;
-            document.getElementById('video3Placeholder').src = gal3;
         }
 
         // Swap the placeholder card content for a real <video> player when a video URL exists
@@ -215,14 +273,16 @@
         }
 
         // Apply defaults first (instant render)
-        applyImages(defaults.aboutTeam, defaults.gal1, defaults.gal2, defaults.gal3, null);
+        buildBanner([defaults.gal1, defaults.gal2, defaults.gal3, defaults.gal4, defaults.gal5, defaults.gal6]);
+        applyMainMedia(defaults.aboutTeam, null);
+        document.getElementById('video1Placeholder').src = defaults.gal1;
+        document.getElementById('video2Placeholder').src = defaults.gal2;
+        document.getElementById('video3Placeholder').src = defaults.gal3;
 
         async function loadAboutImages() {
             let mainImg = defaults.aboutTeam;
-            let gal1 = defaults.gal1;
-            let gal2 = defaults.gal2;
-            let gal3 = defaults.gal3;
             let videoUrl = null;
+            let gallery = [defaults.gal1, defaults.gal2, defaults.gal3]; // default set if DB has nothing
             let action1 = null, action2 = null, action3 = null;
 
             try {
@@ -240,20 +300,46 @@
                 if (data) {
                     if (data.about_main_image && data.about_main_image.trim() !== '') mainImg = data.about_main_image;
                     if (data.about_video && data.about_video.trim() !== '') videoUrl = data.about_video;
-                    if (data.about_gallery_1 && data.about_gallery_1.trim() !== '') gal1 = data.about_gallery_1;
-                    if (data.about_gallery_2 && data.about_gallery_2.trim() !== '') gal2 = data.about_gallery_2;
-                    if (data.about_gallery_3 && data.about_gallery_3.trim() !== '') gal3 = data.about_gallery_3;
+
+                    // Build gallery from whatever the DB has + fill remaining slots with defaults
+                    const dbGallery = [
+                        data.about_gallery_1,
+                        data.about_gallery_2,
+                        data.about_gallery_3
+                    ].filter(u => u && u.trim() !== '');
+
+                    if (dbGallery.length > 0) {
+                        // Fill up to 6 slides: DB images first, then defaults to reach 6
+                        const fallbackPool = [defaults.gal1, defaults.gal2, defaults.gal3, defaults.gal4, defaults.gal5, defaults.gal6];
+                        gallery = [...dbGallery];
+                        let fi = 0;
+                        while (gallery.length < 6 && fi < fallbackPool.length) {
+                            if (!gallery.includes(fallbackPool[fi])) gallery.push(fallbackPool[fi]);
+                            fi++;
+                        }
+                    }
+
                     if (data.about_video_1 && data.about_video_1.trim() !== '') action1 = data.about_video_1;
                     if (data.about_video_2 && data.about_video_2.trim() !== '') action2 = data.about_video_2;
                     if (data.about_video_3 && data.about_video_3.trim() !== '') action3 = data.about_video_3;
                 }
 
-                console.log("[About] Applying media:", { mainImg, gal1, gal2, gal3, videoUrl, action1, action2, action3 });
+                console.log("[About] Applying media:", { mainImg, gallery, videoUrl, action1, action2, action3 });
 
-                applyImages(mainImg, gal1, gal2, gal3, videoUrl);
-                applyActionVideo(1, action1, gal1);
-                applyActionVideo(2, action2, gal2);
-                applyActionVideo(3, action3, gal3);
+                buildBanner(gallery);
+                applyMainMedia(mainImg, videoUrl);
+                applyActionVideo(1, action1, gallery[0]);
+                applyActionVideo(2, action2, gallery[1] || gallery[0]);
+                applyActionVideo(3, action3, gallery[2] || gallery[0]);
+
+                // Set card poster placeholders (in case no video)
+                const v1 = document.getElementById('video1Placeholder');
+                const v2 = document.getElementById('video2Placeholder');
+                const v3 = document.getElementById('video3Placeholder');
+                if (v1 && gallery[0]) v1.src = gallery[0];
+                if (v2 && gallery[1]) v2.src = gallery[1];
+                if (v3 && gallery[2]) v3.src = gallery[2];
+
             } catch (err) {
                 console.warn("[About] Script error:", err);
             }
