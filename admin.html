@@ -217,6 +217,9 @@
                                 <div><label class="block text-xs font-bold text-gray-600 mb-1">Gallery Image 1</label><input type="file" id="mediaGal1" accept="image/*" class="w-full text-sm border rounded-lg p-2 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"></div>
                                 <div><label class="block text-xs font-bold text-gray-600 mb-1">Gallery Image 2</label><input type="file" id="mediaGal2" accept="image/*" class="w-full text-sm border rounded-lg p-2 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"></div>
                                 <div><label class="block text-xs font-bold text-gray-600 mb-1">Gallery Image 3</label><input type="file" id="mediaGal3" accept="image/*" class="w-full text-sm border rounded-lg p-2 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"></div>
+                                <div><label class="block text-xs font-bold text-gray-600 mb-1">Action Clip 1 (MP4)</label><input type="file" id="mediaVideo1" accept="video/mp4,video/webm" class="w-full text-sm border rounded-lg p-2 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"></div>
+                                <div><label class="block text-xs font-bold text-gray-600 mb-1">Action Clip 2 (MP4)</label><input type="file" id="mediaVideo2" accept="video/mp4,video/webm" class="w-full text-sm border rounded-lg p-2 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"></div>
+                                <div><label class="block text-xs font-bold text-gray-600 mb-1">Action Clip 3 (MP4)</label><input type="file" id="mediaVideo3" accept="video/mp4,video/webm" class="w-full text-sm border rounded-lg p-2 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"></div>
                             </div>
                         </div>
 
@@ -553,7 +556,10 @@
                     { key: 'about_gallery_2', label: 'Gallery 2', fallback: SITE_CONFIG.images.gallery2 },
                     { key: 'about_gallery_3', label: 'Gallery 3', fallback: SITE_CONFIG.images.gallery3 },
                     { key: 'contact_left_image', label: 'Contact Left', fallback: SITE_CONFIG.images.gallery1 },
-                    { key: 'contact_right_image', label: 'Contact Right', fallback: SITE_CONFIG.images.gallery2 }
+                    { key: 'contact_right_image', label: 'Contact Right', fallback: SITE_CONFIG.images.gallery2 },
+                    { key: 'about_video_1', label: 'Action Clip 1', fallback: null, isVideo: true },
+                    { key: 'about_video_2', label: 'Action Clip 2', fallback: null, isVideo: true },
+                    { key: 'about_video_3', label: 'Action Clip 3', fallback: null, isVideo: true }
                 ];
 
                 preview.innerHTML = fields.map(f => {
@@ -632,7 +638,7 @@
                     report += `⚠️ site_settings row id=1 MISSING (will auto-create on save)\n`;
                 } else {
                     report += `✅ site_settings row exists\n`;
-                    const customCount = ['booking_image','about_main_image','about_video','about_gallery_1','about_gallery_2','about_gallery_3','contact_left_image','contact_right_image']
+                    const customCount = ['booking_image','about_main_image','about_video','about_gallery_1','about_gallery_2','about_gallery_3','contact_left_image','contact_right_image','about_video_1','about_video_2','about_video_3']
                         .filter(k => row[k] && row[k].trim() !== '').length;
                     report += `📊 ${customCount} custom media(s) currently set\n`;
                 }
@@ -659,6 +665,11 @@
             const uploadFile = async (fileInputId, dbColumn, prefix) => {
                 const file = document.getElementById(fileInputId)?.files[0];
                 if (!file) return;
+
+                // Supabase free tier: 50 MB per-file limit
+                if (file.size > 50 * 1024 * 1024) {
+                    throw new Error(`${prefix}: file is ${(file.size/1024/1024).toFixed(1)} MB — Supabase limit is 50 MB. Please compress it first.`);
+                }
                 
                 status.innerText = `Uploading ${prefix}... (${file.name})`;
                 console.log(`[Upload] Starting ${prefix}:`, file.name, file.size, "bytes");
@@ -673,7 +684,7 @@
                     
                     const { data: uploadData, error: uploadError } = await db.storage
                         .from('site-media')
-                        .upload(fileName, file, { cacheControl: '3600', upsert: true });
+                        .upload(fileName, file, { cacheControl: '3600', upsert: true, contentType: file.type });
                     
                     if (uploadError) {
                         console.error(`[Upload] ${prefix} FAILED:`, uploadError);
@@ -704,6 +715,9 @@
                 await uploadFile('mediaGal1', 'about_gallery_1', 'gal-1');
                 await uploadFile('mediaGal2', 'about_gallery_2', 'gal-2');
                 await uploadFile('mediaGal3', 'about_gallery_3', 'gal-3');
+                await uploadFile('mediaVideo1', 'about_video_1', 'clip-1');
+                await uploadFile('mediaVideo2', 'about_video_2', 'clip-2');
+                await uploadFile('mediaVideo3', 'about_video_3', 'clip-3');
                 await uploadFile('mediaContactLeft', 'contact_left_image', 'contact-left');
                 await uploadFile('mediaContactRight', 'contact_right_image', 'contact-right');
 
