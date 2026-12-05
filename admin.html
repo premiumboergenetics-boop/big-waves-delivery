@@ -196,7 +196,6 @@
                     </div>
                     <p data-i18n="adm_media_sub" class="text-sm text-gray-500 mb-6">Upload images or videos to update them across the website instantly. Leave blank to keep the existing image.</p>
 
-                    <!-- Current images preview -->
                     <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 mb-6">
                         <h3 class="font-black text-gray-800 mb-4 border-b pb-2">📸 Current Images</h3>
                         <div id="currentImagesPreview" class="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -213,7 +212,8 @@
                         <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
                             <h3 data-i18n="adm_about_page" class="font-black text-gray-800 mb-4 border-b pb-2">ℹ️ About Page</h3>
                             <div class="space-y-3">
-                                <div><label class="block text-xs font-bold text-gray-600 mb-1">Main Image / Video</label><input type="file" id="mediaAboutMain" accept="image/*,video/*" class="w-full text-sm border rounded-lg p-2 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"></div>
+                                <div><label class="block text-xs font-bold text-gray-600 mb-1">Main Image</label><input type="file" id="mediaAboutMain" accept="image/*" class="w-full text-sm border rounded-lg p-2 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"></div>
+                                <div><label class="block text-xs font-bold text-gray-600 mb-1">Main Video (MP4)</label><input type="file" id="mediaAboutVideo" accept="video/mp4,video/webm" class="w-full text-sm border rounded-lg p-2 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"></div>
                                 <div><label class="block text-xs font-bold text-gray-600 mb-1">Gallery Image 1</label><input type="file" id="mediaGal1" accept="image/*" class="w-full text-sm border rounded-lg p-2 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"></div>
                                 <div><label class="block text-xs font-bold text-gray-600 mb-1">Gallery Image 2</label><input type="file" id="mediaGal2" accept="image/*" class="w-full text-sm border rounded-lg p-2 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"></div>
                                 <div><label class="block text-xs font-bold text-gray-600 mb-1">Gallery Image 3</label><input type="file" id="mediaGal3" accept="image/*" class="w-full text-sm border rounded-lg p-2 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"></div>
@@ -523,9 +523,6 @@
             document.getElementById('badgeCancels').classList.remove('hidden');
         }
 
-        // ============================================================
-        // MEDIA MANAGER — FIXED
-        // ============================================================
         let currentMediaSettings = null;
 
         async function loadMediaSettings() {
@@ -551,6 +548,7 @@
                 const fields = [
                     { key: 'booking_image', label: 'Booking Hero', fallback: SITE_CONFIG.images.bookingHero },
                     { key: 'about_main_image', label: 'About Main', fallback: SITE_CONFIG.images.aboutTeam },
+                    { key: 'about_video', label: 'About Video', fallback: null, isVideo: true },
                     { key: 'about_gallery_1', label: 'Gallery 1', fallback: SITE_CONFIG.images.gallery1 },
                     { key: 'about_gallery_2', label: 'Gallery 2', fallback: SITE_CONFIG.images.gallery2 },
                     { key: 'about_gallery_3', label: 'Gallery 3', fallback: SITE_CONFIG.images.gallery3 },
@@ -559,6 +557,22 @@
                 ];
 
                 preview.innerHTML = fields.map(f => {
+                    if (f.isVideo) {
+                        const url = currentMediaSettings[f.key];
+                        const hasVideo = !!url;
+                        return `
+                            <div class="border rounded-lg overflow-hidden bg-gray-50">
+                                <div class="w-full h-20 flex items-center justify-center ${hasVideo ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-400'}">
+                                    <span class="text-2xl">${hasVideo ? '🎬' : '🚫'}</span>
+                                </div>
+                                <div class="p-2">
+                                    <p class="text-[10px] font-bold text-gray-700">${f.label}</p>
+                                    <p class="text-[9px] ${hasVideo ? 'text-green-600' : 'text-gray-400'} font-bold">${hasVideo ? '✓ Custom' : 'No Video'}</p>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    
                     const url = currentMediaSettings[f.key] || f.fallback;
                     const isFromDb = !!currentMediaSettings[f.key];
                     return `
@@ -578,12 +592,10 @@
             }
         }
 
-        // Test storage connection
         window.testStorageConnection = async () => {
             console.log("=== STORAGE DIAGNOSTIC ===");
             let report = "🔧 Storage Diagnostic\n\n";
 
-            // 1. Check bucket
             try {
                 const { data: buckets, error } = await db.storage.listBuckets();
                 if (error) {
@@ -598,7 +610,6 @@
                 report += `❌ Bucket check crashed: ${e.message}\n`;
             }
 
-            // 2. Test upload
             try {
                 const testBlob = new Blob(['test-upload-' + Date.now()], { type: 'text/plain' });
                 const testName = `_test-${Date.now()}.txt`;
@@ -613,7 +624,6 @@
                 report += `❌ Upload crashed: ${e.message}\n`;
             }
 
-            // 3. Check table
             try {
                 const { data: row, error } = await db.from('site_settings').select('*').eq('id', 1).maybeSingle();
                 if (error) {
@@ -622,9 +632,9 @@
                     report += `⚠️ site_settings row id=1 MISSING (will auto-create on save)\n`;
                 } else {
                     report += `✅ site_settings row exists\n`;
-                    const customCount = ['booking_image','about_main_image','about_gallery_1','about_gallery_2','about_gallery_3','contact_left_image','contact_right_image']
+                    const customCount = ['booking_image','about_main_image','about_video','about_gallery_1','about_gallery_2','about_gallery_3','contact_left_image','contact_right_image']
                         .filter(k => row[k] && row[k].trim() !== '').length;
-                    report += `📊 ${customCount} custom image(s) currently set\n`;
+                    report += `📊 ${customCount} custom media(s) currently set\n`;
                 }
             } catch (e) {
                 report += `❌ Table check crashed: ${e.message}\n`;
@@ -654,7 +664,11 @@
                 console.log(`[Upload] Starting ${prefix}:`, file.name, file.size, "bytes");
                 
                 try {
-                    const ext = file.name.split('.').pop() || 'jpg';
+                    let ext = file.name.split('.').pop() || 'jpg';
+                    if (file.type.startsWith('video/')) {
+                        ext = file.name.split('.').pop() || 'mp4';
+                    }
+                    
                     const fileName = `${prefix}-${Date.now()}.${ext}`;
                     
                     const { data: uploadData, error: uploadError } = await db.storage
@@ -686,6 +700,7 @@
             try {
                 await uploadFile('mediaBooking', 'booking_image', 'booking');
                 await uploadFile('mediaAboutMain', 'about_main_image', 'about-main');
+                await uploadFile('mediaAboutVideo', 'about_video', 'about-video');
                 await uploadFile('mediaGal1', 'about_gallery_1', 'gal-1');
                 await uploadFile('mediaGal2', 'about_gallery_2', 'gal-2');
                 await uploadFile('mediaGal3', 'about_gallery_3', 'gal-3');
@@ -703,7 +718,6 @@
                 status.innerText = "Saving URLs to database...";
                 console.log("[DB] Updates to save:", updates);
 
-                // Check row exists
                 const { data: existing, error: checkErr } = await db
                     .from('site_settings')
                     .select('id')
@@ -727,13 +741,17 @@
                         .update(updates)
                         .eq('id', 1)
                         .select();
+                    
                     if (updErr) throw new Error("DB update failed: " + updErr.message);
+                    if (!updated || updated.length === 0) {
+                        throw new Error("Database update blocked! Check your Supabase RLS policies for 'site_settings'.");
+                    }
                     console.log("[DB] Update result:", updated);
                 }
 
                 status.className = "text-sm font-bold text-green-600 mt-3";
-                status.innerText = `✅ ${successCount} image(s) uploaded & saved! Refresh client pages to see changes.`;
-                alert(`✅ Success! ${successCount} image(s) updated.`);
+                status.innerText = `✅ ${successCount} file(s) uploaded & saved! Refresh client pages to see changes.`;
+                alert(`✅ Success! ${successCount} file(s) updated.`);
                 
                 document.getElementById('tab-media').querySelectorAll('input[type="file"]').forEach(i => i.value = '');
                 loadMediaSettings();
