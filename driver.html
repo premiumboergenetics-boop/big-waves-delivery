@@ -14,7 +14,12 @@
     <script>
         tailwind.config = { theme: { extend: { colors: { brandTeal: '#0ea5e9', brandNavy: '#0f172a', brandOrange: '#f97316', darkBg: '#111827', darkCard: '#1f2937' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
     </script>
-    <style> body { font-family: 'Inter', sans-serif; } #driverMap { height: 100%; min-height: 250px; width: 100%; border-radius: 0.5rem; z-index: 1; } </style>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        #driverMap { height: 100%; min-height: 250px; width: 100%; border-radius: 0.5rem; z-index: 1; }
+        @keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .toast-slide { animation: slideIn 0.35s ease-out; }
+    </style>
 </head>
 <body class="bg-darkBg text-gray-200 min-h-screen flex flex-col">
 
@@ -55,7 +60,6 @@
                 <div><label data-i18n="dr_email" class="block text-xs font-bold text-gray-400 mb-1">Email Address</label><input type="email" id="regEmail" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
                 <div><label data-i18n="dr_address" class="block text-xs font-bold text-gray-400 mb-1">Current Address</label><input type="text" id="regAddress" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal"></div>
                 
-                <!-- ID Card Number with validation -->
                 <div>
                     <label data-i18n="dr_id_num" class="block text-xs font-bold text-gray-400 mb-1">ID Card Number (12 digits)</label>
                     <input type="text" id="regIdNum" required maxlength="12" placeholder="e.g. 123456789012" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-brandTeal">
@@ -118,9 +122,23 @@
         let isOnline = false, watchId = null, dbWatchId = null, driverMapInstance = null, driverMarker = null;
         let currentActiveOrderId = localStorage.getItem('bw_active_order') || null;
         let idleLocationInterval = null;
+        let ordersChannel = null;
 
         const pingSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
         function playPing() { pingSound.play().catch(e => console.log("Audio blocked:", e)); }
+
+        // ---- Toast helper (replaces blocking alert after delivery) ----
+        function showToast(message, bgClass = 'bg-green-600') {
+            const t = document.createElement('div');
+            t.className = `fixed top-4 right-4 ${bgClass} text-white font-bold px-6 py-4 rounded-xl shadow-2xl z-[9999] toast-slide max-w-xs`;
+            t.innerText = message;
+            document.body.appendChild(t);
+            setTimeout(() => {
+                t.style.transition = 'opacity 0.4s';
+                t.style.opacity = '0';
+                setTimeout(() => t.remove(), 400);
+            }, 4500);
+        }
 
         function switchTab(tab) {
             const loginForm = document.getElementById('loginForm');
@@ -138,10 +156,9 @@
             }
         }
 
-        // 🚀 ID VALIDATION: Enforce exactly 12 numeric characters
         document.getElementById('regIdNum').addEventListener('input', function(e) {
-            this.value = this.value.replace(/\D/g, ''); // Strip non-digits
-            if (this.value.length > 12) this.value = this.value.slice(0, 12); // Max 12
+            this.value = this.value.replace(/\D/g, '');
+            if (this.value.length > 12) this.value = this.value.slice(0, 12);
         });
 
         document.getElementById('signupForm').addEventListener('submit', async (e) => {
@@ -211,7 +228,7 @@
                     phone: phone,
                     email: email,
                     address: document.getElementById('regAddress').value,
-                    id_card_number: idNum, // 🚀 Saved as validated 12-digit string
+                    id_card_number: idNum,
                     id_issue_date: document.getElementById('regIdIssue').value,
                     id_expiry_date: document.getElementById('regIdExpiry').value,
                     profile_photo_url: photoUrl,
@@ -391,6 +408,7 @@
                     }).eq('id', currentDriver.id);
                 });
 
+                if (idleLocationInterval) clearInterval(idleLocationInterval);
                 idleLocationInterval = setInterval(() => {
                     if (!currentActiveOrderId) {
                         navigator.geolocation.getCurrentPosition(async (pos) => {
@@ -407,7 +425,13 @@
         function listenForOrders() {
             fetchPendingOrders();
             
-            db.channel('custom-insert-channel')
+            // Tear down previous channel if any (so we don't stack listeners after delivery)
+            if (ordersChannel) {
+                db.removeChannel(ordersChannel);
+                ordersChannel = null;
+            }
+            
+            ordersChannel = db.channel('driver-orders-' + currentDriver.id)
             .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, payload => {
                 if(payload.new.status === 'pending') {
                     playPing();
@@ -437,7 +461,7 @@
 
         function listenForClientCancel() {
             if (globalTrackingChannel) db.removeChannel(globalTrackingChannel);
-            globalTrackingChannel = db.channel('global-cancel-listener')
+            globalTrackingChannel = db.channel('global-cancel-listener-' + (currentDriver?.id || 'anon'))
                 .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, payload => {
                     const updated = payload.new;
                     if (updated.id === currentActiveOrderId && updated.status === 'client_cancelled') {
@@ -565,11 +589,80 @@
             }
         }
 
+        // ============================================================
+        // FIXED: completeDelivery — no reload, return to Available tab
+        // ============================================================
         async function completeDelivery() {
-            await db.from('orders').update({ status: 'delivered', delivered_at: new Date().toISOString() }).eq('id', currentActiveOrderId);
+            if (!currentActiveOrderId) return;
+
+            const finishedId = currentActiveOrderId;
+
+            // 1) Mark delivered
+            const { error } = await db.from('orders')
+                .update({ status: 'delivered', delivered_at: new Date().toISOString() })
+                .eq('id', finishedId);
+
+            if (error) {
+                alert("Could not mark as delivered: " + error.message);
+                return;
+            }
+
+            // 2) Stop GPS tracking for this order (idle broadcast will resume)
+            if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+            if (dbWatchId !== null) { navigator.geolocation.clearWatch(dbWatchId); dbWatchId = null; }
+            if (driverMarker && driverMapInstance) { driverMapInstance.removeLayer(driverMarker); driverMarker = null; }
+            if (driverMapInstance) { driverMapInstance.remove(); driverMapInstance = null; }
+
+            // 3) Clear active order from memory + storage
             localStorage.removeItem('bw_active_order');
             currentActiveOrderId = null;
-            alert("Delivery Complete!"); location.reload();
+
+            // 4) Tear down the map inside the active-delivery card
+            const activeDiv = document.getElementById('activeDelivery');
+            activeDiv.classList.add('hidden');
+            activeDiv.innerHTML = '';
+
+            // 5) Restore "Available" tab UI
+            const tabs = document.getElementById('driverTabs');
+            const reqContainer = document.getElementById('requestsContainer');
+            const histContainer = document.getElementById('historyContainer');
+            const offlineMsg = document.getElementById('offlineMsg');
+
+            tabs.classList.remove('hidden');
+            reqContainer.classList.remove('hidden');
+            histContainer.classList.add('hidden');
+            reqContainer.innerHTML = '';
+
+            // Ensure "Available" pill is highlighted
+            document.getElementById('dtab-available').className = "flex-1 py-2 rounded-lg font-bold text-sm bg-brandTeal text-white";
+            document.getElementById('dtab-history').className = "flex-1 py-2 rounded-lg font-bold text-sm bg-gray-800 text-gray-400 hover:text-white transition";
+
+            if (isOnline) {
+                offlineMsg.classList.add('hidden');
+                // 6) Auto-refresh: pull pending orders immediately so the driver sees new bookings
+                await fetchPendingOrders();
+
+                // 7) Re-attach realtime listener (in case it was torn down)
+                listenForOrders();
+
+                // 8) Resume idle location broadcast (was paused during active order)
+                startIdleLocationBroadcast();
+
+                document.getElementById('statusSub').innerText =
+                    translations[localStorage.getItem('bw_lang') || 'en'].dr_listening;
+            } else {
+                offlineMsg.classList.remove('hidden');
+            }
+
+            // 9) Refresh history so the just-finished delivery appears
+            loadDriverHistory();
+
+            // 10) Non-blocking success toast
+            const lang = localStorage.getItem('bw_lang') || 'en';
+            const toastMsg = lang === 'fr'
+                ? `✅ Livraison terminée ! Vous êtes de nouveau disponible.`
+                : `✅ Delivery complete! You're back online for new pickups.`;
+            showToast(toastMsg, 'bg-green-600');
         }
 
         async function cancelRequestById(orderId) {
