@@ -127,7 +127,6 @@
         const pingSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
         function playPing() { pingSound.play().catch(e => console.log("Audio blocked:", e)); }
 
-        // ---- Toast helper (replaces blocking alert after delivery) ----
         function showToast(message, bgClass = 'bg-green-600') {
             const t = document.createElement('div');
             t.className = `fixed top-4 right-4 ${bgClass} text-white font-bold px-6 py-4 rounded-xl shadow-2xl z-[9999] toast-slide max-w-xs`;
@@ -307,6 +306,12 @@
             showActiveDeliveryCard(order);
         }
 
+        // ============================================================
+        // Driver map: read-only for the destination pin, but the map
+        // is still pannable/zoomable so the driver can inspect it.
+        // Tapping the map does NOT change the drop-off location.
+        // The "Open in Google Maps" button (dr_maps) handles navigation.
+        // ============================================================
         function showActiveDeliveryCard(order) {
             document.getElementById('requestsContainer').classList.add('hidden');
             document.getElementById('driverTabs').classList.add('hidden');
@@ -324,7 +329,8 @@
                         <p class="text-white font-bold font-mono text-lg">${order.receiver_phone}</p>
                         <a href="tel:${order.receiver_phone}" class="bg-brandTeal text-white px-5 py-2 rounded-lg font-bold shadow-lg">📞 ${translations[lang].dr_call}</a>
                     </div>
-                    <div class="relative mb-6"><div id="driverMap" style="height:250px; border-radius:0.5rem;"></div></div>
+                    <div class="relative mb-3"><div id="driverMap" style="height:250px; border-radius:0.5rem;"></div></div>
+                    <p class="text-[10px] text-gray-500 text-center mb-4">📍 Map is view-only. Destination is fixed — use the "Open in Google Maps" button below to navigate.</p>
                     <div class="flex gap-3">
                         <button onclick="cancelRequestById(${order.id})" class="bg-gray-700 text-white px-4 py-4 rounded-xl">✖</button>
                         <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(order.dropoff_address)}" target="_blank" class="flex-1 bg-blue-600 text-white font-black py-4 rounded-xl text-center">${translations[lang].dr_maps}</a>
@@ -335,12 +341,46 @@
             activeDiv.classList.remove('hidden');
 
             setTimeout(() => {
-                if (driverMapInstance) { driverMapInstance.remove(); driverMapInstance = null; }
+                if (driverMapInstance) {
+                    try { driverMapInstance.off(); } catch (_) {}
+                    try { driverMapInstance.remove(); } catch (_) {}
+                    driverMapInstance = null;
+                }
+                driverMarker = null;
+
                 const mapEl = document.getElementById('driverMap');
                 if (!mapEl) return;
-                driverMapInstance = L.map('driverMap').setView([order.dropoff_lat, order.dropoff_lng], 15);
+
+                // Read-only destination pin, but map stays pannable/zoomable
+                driverMapInstance = L.map('driverMap', {
+                    dragging: true,
+                    scrollWheelZoom: true,
+                    doubleClickZoom: true,
+                    touchZoom: true,
+                    boxZoom: false,
+                    keyboard: false,
+                    tap: false
+                }).setView([order.dropoff_lat, order.dropoff_lng], 15);
+
                 L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png').addTo(driverMapInstance);
-                L.marker([order.dropoff_lat, order.dropoff_lng]).addTo(driverMapInstance);
+
+                // FIXED: non-draggable destination marker
+                const destMarker = L.marker([order.dropoff_lat, order.dropoff_lng], {
+                    draggable: false,
+                    autoPan: false
+                }).addTo(driverMapInstance);
+                destMarker.bindPopup("📍 Drop-off (fixed)");
+
+                // Defensive: if anything accidentally re-enables drag, snap back
+                destMarker.on('dragend', () => {
+                    destMarker.setLatLng([order.dropoff_lat, order.dropoff_lng]);
+                });
+
+                // Explicitly swallow map clicks so nothing upstream can mutate drop-off coords
+                driverMapInstance.on('click', (e) => {
+                    if (e && e.originalEvent) e.originalEvent.stopPropagation?.();
+                });
+
                 setTimeout(() => driverMapInstance.invalidateSize(), 200);
                 startGPS();
             }, 300);
@@ -425,7 +465,6 @@
         function listenForOrders() {
             fetchPendingOrders();
             
-            // Tear down previous channel if any (so we don't stack listeners after delivery)
             if (ordersChannel) {
                 db.removeChannel(ordersChannel);
                 ordersChannel = null;
@@ -589,15 +628,11 @@
             }
         }
 
-        // ============================================================
-        // FIXED: completeDelivery — no reload, return to Available tab
-        // ============================================================
         async function completeDelivery() {
             if (!currentActiveOrderId) return;
 
             const finishedId = currentActiveOrderId;
 
-            // 1) Mark delivered
             const { error } = await db.from('orders')
                 .update({ status: 'delivered', delivered_at: new Date().toISOString() })
                 .eq('id', finishedId);
@@ -607,22 +642,18 @@
                 return;
             }
 
-            // 2) Stop GPS tracking for this order (idle broadcast will resume)
             if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
             if (dbWatchId !== null) { navigator.geolocation.clearWatch(dbWatchId); dbWatchId = null; }
             if (driverMarker && driverMapInstance) { driverMapInstance.removeLayer(driverMarker); driverMarker = null; }
-            if (driverMapInstance) { driverMapInstance.remove(); driverMapInstance = null; }
+            if (driverMapInstance) { try { driverMapInstance.off(); } catch(_) {} driverMapInstance.remove(); driverMapInstance = null; }
 
-            // 3) Clear active order from memory + storage
             localStorage.removeItem('bw_active_order');
             currentActiveOrderId = null;
 
-            // 4) Tear down the map inside the active-delivery card
             const activeDiv = document.getElementById('activeDelivery');
             activeDiv.classList.add('hidden');
             activeDiv.innerHTML = '';
 
-            // 5) Restore "Available" tab UI
             const tabs = document.getElementById('driverTabs');
             const reqContainer = document.getElementById('requestsContainer');
             const histContainer = document.getElementById('historyContainer');
@@ -633,31 +664,22 @@
             histContainer.classList.add('hidden');
             reqContainer.innerHTML = '';
 
-            // Ensure "Available" pill is highlighted
             document.getElementById('dtab-available').className = "flex-1 py-2 rounded-lg font-bold text-sm bg-brandTeal text-white";
             document.getElementById('dtab-history').className = "flex-1 py-2 rounded-lg font-bold text-sm bg-gray-800 text-gray-400 hover:text-white transition";
 
             if (isOnline) {
                 offlineMsg.classList.add('hidden');
-                // 6) Auto-refresh: pull pending orders immediately so the driver sees new bookings
                 await fetchPendingOrders();
-
-                // 7) Re-attach realtime listener (in case it was torn down)
                 listenForOrders();
-
-                // 8) Resume idle location broadcast (was paused during active order)
                 startIdleLocationBroadcast();
-
                 document.getElementById('statusSub').innerText =
                     translations[localStorage.getItem('bw_lang') || 'en'].dr_listening;
             } else {
                 offlineMsg.classList.remove('hidden');
             }
 
-            // 9) Refresh history so the just-finished delivery appears
             loadDriverHistory();
 
-            // 10) Non-blocking success toast
             const lang = localStorage.getItem('bw_lang') || 'en';
             const toastMsg = lang === 'fr'
                 ? `✅ Livraison terminée ! Vous êtes de nouveau disponible.`
