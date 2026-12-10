@@ -109,7 +109,6 @@
                     <h2 data-i18n="book_title" class="text-2xl font-black text-brandNavy mb-6">Book a Delivery</h2>
                     <div id="map" class="mb-6"></div>
 
-                    <!-- GPS error / fallback banner -->
                     <div id="geoStatusBanner" class="hidden mb-4 p-4 rounded-xl text-sm border"></div>
 
                     <div class="space-y-4 relative z-20">
@@ -414,30 +413,6 @@
             }, 500);
         });
 
-        // 🚀 NEW: Force Geocode on Enter or Blur if they typed a custom address
-        document.getElementById('dropoffInput').addEventListener('change', async function() {
-            const query = this.value;
-            if (query.length < 3 || query.startsWith('Lat:')) return;
-            
-            // If they typed a custom address and didn't select a suggestion
-            document.getElementById('searchResults').classList.add('hidden');
-            
-            try {
-                const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(query + ", Cameroon")}&limit=1&apiKey=${GEOAPIFY_API_KEY}`;
-                const response = await fetch(url);
-                const data = await response.json();
-                
-                if (data.features && data.features.length > 0) {
-                    const place = data.features[0];
-                    map.setView([place.properties.lat, place.properties.lon], 16);
-                    setDropoff(place.properties.lat, place.properties.lon, place.properties.formatted);
-                } else {
-                    alert("Address not found. Please select from the suggestions or tap the map.");
-                    this.value = "";
-                }
-            } catch(e) { console.error(e); }
-        });
-
         async function geocodeManualInput() {
             const address = document.getElementById('dropoffInput').value.trim(); if (!address || address.startsWith('Lat:')) return false;
             const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(address)}&filter=countrycode:cm&limit=1&apiKey=${GEOAPIFY_API_KEY}`;
@@ -492,10 +467,10 @@
         document.getElementById('bookBtn').addEventListener('click', async () => {
             if (!pickupCoords) { alert("Please wait for GPS or type your pickup address."); return; }
             
-            // 🚀 THE FIX: Force geocode before booking
+            // 🚀 FORCE GEOCODE BEFORE SAVING
             const success = await geocodeManualInput(); 
             if (!success) { 
-                alert("Could not find this exact address. Please click the map or select from the dropdown."); 
+                alert("Could not find this exact address on the map. Please click the map to drop a pin or select a suggestion from the dropdown."); 
                 return; 
             }
             
