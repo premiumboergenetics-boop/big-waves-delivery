@@ -123,7 +123,10 @@
                         <div class="relative">
                             <div class="flex items-center gap-4 bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition">
                                 <div class="w-4 h-4 bg-brandOrange rounded-full ring-4 ring-orange-100 shrink-0"></div>
-                                <div class="flex-1"><p data-i18n="dropoff_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Drop-off Location</p><input type="text" id="dropoffInput" placeholder="Search area or tap map..." autocomplete="off" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none"></div>
+                                <div class="flex-1">
+                                    <p data-i18n="dropoff_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Drop-off Location</p>
+                                    <input type="text" id="dropoffInput" placeholder="Search area, type & press Enter, or tap map..." autocomplete="off" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
+                                </div>
                             </div>
                             <ul id="searchResults" class="absolute left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-56 overflow-y-auto hidden z-50"></ul>
                         </div>
@@ -389,7 +392,6 @@
 
         function initMap() {
             map = L.map('map').setView([4.0511, 9.7679], 13);
-            // 🚀 UPDATED MAP TILES (ESRI World Street Map - Free, No API Key)
             L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
                 attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012',
                 maxZoom: 19
@@ -415,6 +417,31 @@
                 const response = await fetch(url); const data = await response.json(); const resultsUl = document.getElementById('searchResults'); resultsUl.innerHTML = ''; 
                 if (data.features && data.features.length > 0) { data.features.forEach(place => { const li = document.createElement('li'); li.className = "p-4 text-sm border-b border-gray-100 cursor-pointer hover:bg-gray-50 text-gray-700 font-semibold transition"; li.innerText = place.properties.formatted; li.onclick = () => { resultsUl.classList.add('hidden'); map.setView([place.properties.lat, place.properties.lon], 16); setDropoff(place.properties.lat, place.properties.lon, place.properties.formatted); }; resultsUl.appendChild(li); }); resultsUl.classList.remove('hidden'); }
             }, 500);
+        });
+
+        // 🚀 NEW: Force Geocode on Enter Key
+        document.getElementById('dropoffInput').addEventListener('keypress', async function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault(); // Prevent form submission
+                const query = this.value;
+                if (query.length < 3) return;
+                
+                document.getElementById('searchResults').classList.add('hidden');
+                
+                try {
+                    const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(query + ", Cameroon")}&limit=1&apiKey=${GEOAPIFY_API_KEY}`;
+                    const response = await fetch(url);
+                    const data = await response.json();
+                    
+                    if (data.features && data.features.length > 0) {
+                        const place = data.features[0];
+                        map.setView([place.properties.lat, place.properties.lon], 16);
+                        setDropoff(place.properties.lat, place.properties.lon, place.properties.formatted);
+                    } else {
+                        alert("Address not found. Please select from the suggestions or tap the map.");
+                    }
+                } catch(e) { console.error(e); }
+            }
         });
 
         async function geocodeManualInput() {
