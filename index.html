@@ -11,18 +11,18 @@
     <script src="./lang.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
     
-    <!-- Leaflet Map (For internal logic) -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- MapTiler SDK (MapLibre) -->
+    <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+    <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
 
     <script>
         tailwind.config = { theme: { extend: { colors: { brandTeal: '#0ea5e9', brandNavy: '#0f172a', brandOrange: '#f97316', brandLight: '#f8fafc' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
     </script>
     <style>
         body { font-family: 'Inter', sans-serif; }
-        /* We use an iframe for the visual map so it looks like Google, but use Leaflet for logic */
-        #mapIframe { height: 280px; width: 100%; border-radius: 0.75rem; border: 1px solid #e5e7eb; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
         .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        #map { height: 320px; width: 100%; border-radius: 0.75rem; border: 1px solid #e5e7eb; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); z-index: 1; }
+        #trackingMap { height: 300px; width: 100%; border-radius: 0.75rem; border: 1px solid #e5e7eb; z-index: 1; }
     </style>
 </head>
 <body class="bg-brandLight text-gray-800 h-screen flex flex-col">
@@ -111,9 +111,8 @@
                 <div id="bookingScreen" class="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8">
                     <h2 data-i18n="book_title" class="text-2xl font-black text-brandNavy mb-6">Book a Delivery</h2>
                     
-                    <!-- Visual Google Map -->
-                    <iframe id="mapIframe" src="https://maps.google.com/maps?q=4.0511,9.7679&z=13&output=embed" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
-                    <p class="text-[10px] text-gray-400 text-center mt-2 mb-4">Use the search box below or tap to select.</p>
+                    <div id="map" class="mb-6"></div>
+                    <p class="text-[10px] text-gray-400 text-center mb-4 -mt-3">Tap the map to accurately drop a pin.</p>
 
                     <div id="geoStatusBanner" class="hidden mb-4 p-4 rounded-xl text-sm border"></div>
 
@@ -131,7 +130,7 @@
                                 <div class="w-4 h-4 bg-brandOrange rounded-full ring-4 ring-orange-100 shrink-0"></div>
                                 <div class="flex-1">
                                     <p data-i18n="dropoff_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Drop-off Location</p>
-                                    <input type="text" id="dropoffInput" placeholder="Search area or type & press Enter..." autocomplete="off" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
+                                    <input type="text" id="dropoffInput" placeholder="Search area..." autocomplete="off" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
                                 </div>
                             </div>
                             <ul id="searchResults" class="absolute left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-56 overflow-y-auto hidden z-50"></ul>
@@ -159,7 +158,7 @@
                     <p class="text-sm text-gray-500 mb-8">Ref: <span id="displayTrackingRef" class="font-bold text-brandTeal">---</span></p>
                     
                     <div id="trackingMapWrapper" class="mb-6 rounded-xl overflow-hidden shadow-lg border border-gray-200 hidden">
-                        <iframe id="trackingMapFrame" width="100%" height="300" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                        <div id="trackingMap"></div>
                     </div>
 
                     <div id="driverInfoBox" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-5 mb-8 text-left">
@@ -195,6 +194,11 @@
     </div>
 
     <script>
+        // ============================================================
+        // 🚀 MAPTILER API KEY
+        // ============================================================
+        const MAPTILER_API_KEY = 'vSq5Xzz541ELypVfBOkj'; 
+        
         const SUPABASE_URL = 'https://otdzobqcqiaujldhdnfw.supabase.co'; 
         const SUPABASE_ANON_KEY = 'sb_publishable_8wr6hRZobbbHkQMsI75y8w_7uVmkND1'; 
         const GEOAPIFY_API_KEY = '63c0f2a51d984f7385414b0e4b46a2f1'; 
@@ -202,6 +206,7 @@
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         
         let currentUserEmail = "", pickupCoords = null, dropoffCoords = null;
+        let map, pickupMarker, dropoffMarker, trackMap, trackDriverMarker, trackDropoffMarker;
         let activeTrackingChannel = null;
         let currentTrackingOrderId = null;
         let isSignupMode = false;
@@ -214,21 +219,58 @@
         let fallbackApplied = false, fallbackTimer = null, fallbackCountdownInterval = null;
         let activeOrderId = null, activeOrderRef = null;
 
-        // 🚀 UPDATE VISUAL MAP
-        function updateMapFrame(lat, lng) {
-            document.getElementById('mapIframe').src = `https://maps.google.com/maps?q=${lat},${lng}&z=16&output=embed`;
+        function initMap() {
+            if (map) return;
+            
+            map = new maplibregl.Map({
+                container: 'map',
+                style: `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`,
+                center: [9.7679, 4.0511], // Douala lng, lat
+                zoom: 13
+            });
+
+            map.addControl(new maplibregl.NavigationControl());
+
+            map.on('click', function (e) {
+                const lng = e.lngLat.lng;
+                const lat = e.lngLat.lat;
+                setDropoff(lat, lng, null);
+            });
+            
+            requestGeolocation();
         }
 
-        function updateTrackingMapFrame(lat, lng) {
-            const wrapper = document.getElementById('trackingMapWrapper');
-            const frame = document.getElementById('trackingMapFrame');
-            wrapper.classList.remove('hidden');
-            frame.src = `https://maps.google.com/maps?q=${lat},${lng}&z=16&output=embed`;
+        function setPickupFromCoords(lat, lng, label = "My Current Location (GPS)") {
+            pickupCoords = { lat, lng };
+            if (map) {
+                map.flyTo({ center: [lng, lat], zoom: 16 });
+                if (pickupMarker) pickupMarker.remove();
+                pickupMarker = new maplibregl.Marker({ color: '#0ea5e9' })
+                    .setLngLat([lng, lat])
+                    .addTo(map);
+            }
+            document.getElementById('pickupInput').value = label;
+            document.getElementById('pickupInput').disabled = false;
+            document.getElementById('retryGeoBtn').classList.add('hidden');
+            ['dropoffInput', 'landmarkInput', 'receiverPhone'].forEach(id => {
+                document.getElementById(id).disabled = false;
+            });
+            checkFormStatus();
+            findNearestDriver();
         }
 
-        // ============================================================
-        // ROBUST GEOLOCATION
-        // ============================================================
+        function setDropoff(lat, lng, addressName) { 
+            dropoffCoords = { lat, lng }; 
+            if (map) {
+                if (dropoffMarker) dropoffMarker.remove();
+                dropoffMarker = new maplibregl.Marker({ color: '#f97316' })
+                    .setLngLat([lng, lat])
+                    .addTo(map);
+            }
+            document.getElementById('dropoffInput').value = addressName || `Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`; 
+            calculatePrice(); 
+        }
+
         function isSecureContext() { return location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'; }
 
         function getLocationRobust({ timeoutMs = 12000 } = {}) {
@@ -256,19 +298,6 @@
                 };
                 attempt({ enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 30000 }, false);
             });
-        }
-
-        function setPickupFromCoords(lat, lng, label = "My Current Location (GPS)") {
-            pickupCoords = { lat, lng };
-            updateMapFrame(lat, lng);
-            document.getElementById('pickupInput').value = label;
-            document.getElementById('pickupInput').disabled = false;
-            document.getElementById('retryGeoBtn').classList.add('hidden');
-            ['dropoffInput', 'landmarkInput', 'receiverPhone'].forEach(id => {
-                document.getElementById(id).disabled = false;
-            });
-            checkFormStatus();
-            findNearestDriver();
         }
 
         function showGeoBanner(message, type = 'warning', showRetry = true) {
@@ -378,16 +407,9 @@
             document.getElementById('appScreen').classList.add('flex'); 
             document.getElementById('actionBar').classList.remove('hidden'); 
             document.getElementById('logoutBtn').classList.remove('hidden'); 
-            requestGeolocation();
+            if(!map) initMap(); 
         }
 
-        function setDropoff(lat, lng, addressName) { 
-            dropoffCoords = { lat, lng }; 
-            updateMapFrame(lat, lng);
-            document.getElementById('dropoffInput').value = addressName || `Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`; 
-            calculatePrice(); 
-        }
-        
         let searchTimeout;
         document.getElementById('dropoffInput').addEventListener('input', function() {
             const query = this.value; clearTimeout(searchTimeout); if (query.length < 3) { document.getElementById('searchResults').classList.add('hidden'); return; }
@@ -481,14 +503,8 @@
 
         document.getElementById('bookBtn').addEventListener('click', async () => {
             if (!pickupCoords) { alert("Please wait for GPS or type your pickup address."); return; }
-            
-            // 🚀 STRICT VALIDATION: If they typed but didn't press enter, it will fail here.
             const success = await geocodeManualInput(); 
-            if (!success) { 
-                alert("Could not find this exact address on the map. Please click the map to drop a pin or select a suggestion from the dropdown."); 
-                return; 
-            }
-            
+            if (!success) { alert("Could not find this exact address on the map. Please click the map to drop a pin or select a suggestion from the dropdown."); return; }
             if (!calculatedTotal) { alert("Still calculating fare. Please wait a moment."); return; }
             const btn = document.getElementById('bookBtn'); btn.innerText = "Processing..."; btn.disabled = true; const trackingRef = 'BW-' + Math.floor(10000 + Math.random() * 90000); const landmarkVal = document.getElementById('landmarkInput').value.trim() || ""; const targetPhone = nearestDriver && !fallbackApplied ? nearestDriver.phone : null;
             const { data, error } = await db.from('orders').insert([{ client_phone: currentUserEmail, pickup_address: document.getElementById('pickupInput').value || "GPS Location", dropoff_address: document.getElementById('dropoffInput').value, distance_km: parseFloat(document.getElementById('distanceTimeText').innerText), duration_min: 0, price_fcfa: calculatedTotal, status: 'pending', landmark: landmarkVal, receiver_phone: document.getElementById('receiverPhone').value, dropoff_lat: dropoffCoords.lat, dropoff_lng: dropoffCoords.lng, tracking_ref: trackingRef, target_driver_phone: targetPhone, driver_approach_cost_fcfa: driverApproachCost, fallback_broadcast: fallbackApplied }]).select().single();
@@ -506,7 +522,16 @@
                 if (error || !order) { if (trackingRef) { document.getElementById('trackError').classList.remove('hidden'); document.getElementById('trackingScreen').classList.add('hidden'); showPublicTracking(); } return; }
                 currentTrackingOrderId = order.id; document.getElementById('displayTrackingRef').innerText = order.tracking_ref;
                 
-                updateTrackingMapFrame(order.dropoff_lat, order.dropoff_lng);
+                if(!trackMap) {
+                    document.getElementById('trackingMapWrapper').classList.remove('hidden');
+                    trackMap = new maplibregl.Map({
+                        container: 'trackingMap',
+                        style: `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`,
+                        center: [order.dropoff_lng, order.dropoff_lat],
+                        zoom: 15
+                    });
+                    trackDropoffMarker = new maplibregl.Marker({ color: '#f97316' }).setLngLat([order.dropoff_lng, order.dropoff_lat]).addTo(trackMap);
+                }
 
                 if (order.status === 'accepted' || order.status === 'delivered') { document.getElementById('searchingDriverMsg').classList.add('hidden'); document.getElementById('driverInfoBox').classList.remove('hidden'); document.getElementById('driverNameText').innerText = order.driver_name || "Driver"; document.getElementById('driverCallBtn').href = "tel:" + (order.driver_phone || ""); document.getElementById('fallbackMsg').classList.add('hidden'); if (fallbackCountdownInterval) clearInterval(fallbackCountdownInterval); if (order.driver_phone) { db.from('drivers').select('profile_photo_url').eq('phone', order.driver_phone).single().then(({ data: driver }) => { if (driver && driver.profile_photo_url) document.getElementById('driverPhoto').src = driver.profile_photo_url; }); } document.getElementById('clientGoogleMapsBtn').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(order.dropoff_address)}`; }
                 
@@ -515,7 +540,11 @@
                     if (updated.status === 'accepted') { if (fallbackTimer) clearTimeout(fallbackTimer); if (fallbackCountdownInterval) clearInterval(fallbackCountdownInterval); document.getElementById('fallbackMsg').classList.add('hidden'); document.getElementById('searchingDriverMsg').classList.add('hidden'); document.getElementById('driverInfoBox').classList.remove('hidden'); document.getElementById('driverNameText').innerText = updated.driver_name || "Driver"; document.getElementById('driverCallBtn').href = "tel:" + (updated.driver_phone || ""); if (updated.driver_phone) { db.from('drivers').select('profile_photo_url').eq('phone', updated.driver_phone).single().then(({ data: driver }) => { if (driver && driver.profile_photo_url) document.getElementById('driverPhoto').src = driver.profile_photo_url; }); } document.getElementById('clientGoogleMapsBtn').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(updated.dropoff_address)}`; }
                     
                     if (updated.driver_lat && updated.driver_lng) {
-                        updateTrackingMapFrame(updated.driver_lat, updated.driver_lng);
+                        if(!trackDriverMarker) {
+                            trackDriverMarker = new maplibregl.Marker({ color: '#0ea5e9' }).setLngLat([updated.driver_lng, updated.driver_lat]).addTo(trackMap);
+                        } else {
+                            trackDriverMarker.setLngLat([updated.driver_lng, updated.driver_lat]);
+                        }
                     }
 
                     if (updated.status === 'delivered') { alert("Package Delivered!"); location.reload(); }

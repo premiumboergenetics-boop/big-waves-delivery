@@ -9,12 +9,17 @@
     <script src="./config.js"></script>
     <script src="./lang.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+    
+    <!-- MapTiler SDK -->
+    <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+    <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+
     <script>
         tailwind.config = { theme: { extend: { colors: { brandTeal: '#0ea5e9', brandNavy: '#0f172a', brandOrange: '#f97316', darkBg: '#111827', darkCard: '#1f2937' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
     </script>
     <style>
         body { font-family: 'Inter', sans-serif; }
-        .driver-map-iframe { height: 250px; width: 100%; border-radius: 0.5rem; border: 0; }
+        #driverMap { height: 250px; width: 100%; border-radius: 0.5rem; z-index: 1; }
         @keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
         .toast-slide { animation: slideIn 0.35s ease-out; }
     </style>
@@ -109,6 +114,7 @@
     </div>
 
     <script>
+        const MAPTILER_API_KEY = 'vSq5Xzz541ELypVfBOkj';
         const SUPABASE_URL = 'https://otdzobqcqiaujldhdnfw.supabase.co'; 
         const SUPABASE_ANON_KEY = 'sb_publishable_8wr6hRZobbbHkQMsI75y8w_7uVmkND1'; 
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -117,7 +123,7 @@
 
         let currentDriver = null;
         let globalTrackingChannel = null;
-        let isOnline = false, watchId = null, dbWatchId = null;
+        let isOnline = false, watchId = null, dbWatchId = null, driverMapInstance = null, driverMarker = null;
         let currentActiveOrderId = localStorage.getItem('bw_active_order') || null;
         let idleLocationInterval = null;
         let ordersChannel = null;
@@ -304,15 +310,11 @@
             showActiveDeliveryCard(order);
         }
 
-        // 🚀 SWITCHED TO GOOGLE MAPS IFRAME
         function showActiveDeliveryCard(order) {
             document.getElementById('requestsContainer').classList.add('hidden');
             document.getElementById('driverTabs').classList.add('hidden');
             document.getElementById('offlineMsg').classList.add('hidden');
             const lang = localStorage.getItem('bw_lang') || 'en';
-
-            // Build Google Maps URL
-            const mapSrc = `https://maps.google.com/maps?q=${order.dropoff_lat},${order.dropoff_lng}&z=16&output=embed`;
 
             const activeDiv = document.getElementById('activeDelivery');
             activeDiv.innerHTML = `
@@ -326,12 +328,10 @@
                         <a href="tel:${order.receiver_phone}" class="bg-brandTeal text-white px-5 py-2 rounded-lg font-bold shadow-lg">📞 ${translations[lang].dr_call}</a>
                     </div>
                     
-                    <!-- 🚀 GOOGLE MAP IFRAME -->
-                    <div class="relative mb-3">
-                        <iframe src="${mapSrc}" class="driver-map-iframe" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-                    </div>
+                    <!-- 🚀 MAPTILER MAP FOR DRIVER -->
+                    <div class="relative mb-3"><div id="driverMap" style="height:250px; border-radius:0.5rem;"></div></div>
                     
-                    <p class="text-[10px] text-gray-500 text-center mb-4">📍 This is the exact location the client booked.</p>
+                    <p class="text-[10px] text-gray-500 text-center mb-4">📍 Map is view-only. Destination is fixed.</p>
                     <div class="flex gap-3">
                         <button onclick="cancelRequestById(${order.id})" class="bg-gray-700 text-white px-4 py-4 rounded-xl">✖</button>
                         <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(order.dropoff_address)}" target="_blank" class="flex-1 bg-blue-600 text-white font-black py-4 rounded-xl text-center">${translations[lang].dr_maps}</a>
@@ -341,8 +341,18 @@
             `;
             activeDiv.classList.remove('hidden');
 
-            // Start broadcasting driver location
             setTimeout(() => {
+                if (driverMapInstance) { driverMapInstance.remove(); }
+                driverMapInstance = new maplibregl.Map({
+                    container: 'driverMap',
+                    style: `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`,
+                    center: [order.dropoff_lng, order.dropoff_lat],
+                    zoom: 15
+                });
+                
+                new maplibregl.Marker({ color: '#f97316' }).setLngLat([order.dropoff_lng, order.dropoff_lat]).addTo(driverMapInstance);
+                driverMapInstance.invalidateSize();
+                
                 startGPS();
             }, 300);
         }
@@ -580,6 +590,14 @@
             if ("geolocation" in navigator) {
                 dbWatchId = navigator.geolocation.watchPosition(async (pos) => {
                     if (!currentActiveOrderId) return;
+                    if (driverMapInstance) {
+                        const lngLat = [pos.coords.longitude, pos.coords.latitude];
+                        if (!driverMarker) {
+                            driverMarker = new maplibregl.Marker({ color: '#0ea5e9' }).setLngLat(lngLat).addTo(driverMapInstance);
+                        } else {
+                            driverMarker.setLngLat(lngLat);
+                        }
+                    }
                     await db.from('orders').update({ driver_lat: pos.coords.latitude, driver_lng: pos.coords.longitude }).eq('id', currentActiveOrderId);
                 });
             }
