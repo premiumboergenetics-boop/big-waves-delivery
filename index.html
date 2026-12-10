@@ -19,7 +19,6 @@
         .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
         @keyframes spin-slow { to { transform: rotate(360deg); } }
         .spinner-geo { display: inline-block; width: 14px; height: 14px; border: 2px solid #f97316; border-top-color: transparent; border-radius: 50%; animation: spin-slow 0.8s linear infinite; vertical-align: middle; }
-        /* Google Map iframe container */
         #googleMapWrapper { height: 280px; width: 100%; border-radius: 0.75rem; overflow: hidden; border: 1px solid #e5e7eb; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
         #googleMapFrame { width: 100%; height: 100%; border: 0; }
     </style>
@@ -110,15 +109,8 @@
                 <div id="bookingScreen" class="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8">
                     <h2 data-i18n="book_title" class="text-2xl font-black text-brandNavy mb-6">Book a Delivery</h2>
                     
-                    <!-- 🚀 GOOGLE MAPS IFRAME -->
                     <div id="googleMapWrapper" class="mb-6">
-                        <iframe 
-                            id="googleMapFrame"
-                            loading="lazy" 
-                            allowfullscreen 
-                            referrerpolicy="no-referrer-when-downgrade"
-                            src="https://www.google.com/maps/embed/v1/place?key=YOUR_GOOGLE_MAPS_API_KEY&q=Douala,Cameroon&zoom=12">
-                        </iframe>
+                        <iframe id="googleMapFrame" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
                     </div>
                     <p class="text-[10px] text-gray-400 text-center mb-4 -mt-3">Google Map View (Search the address below)</p>
 
@@ -165,7 +157,6 @@
                     <h2 data-i18n="live_tracking" class="text-2xl font-black text-brandNavy mb-2">Live Tracking</h2>
                     <p class="text-sm text-gray-500 mb-8">Ref: <span id="displayTrackingRef" class="font-bold text-brandTeal">---</span></p>
                     
-                    <!-- Google Maps iframe for tracking -->
                     <div id="trackingMapWrapper" class="mb-6 rounded-xl overflow-hidden shadow-lg border border-gray-200 hidden">
                         <iframe id="trackingMapFrame" width="100%" height="300" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
                     </div>
@@ -182,7 +173,6 @@
                             <a id="driverCallBtn" href="#" data-i18n="btn_call" class="bg-brandTeal text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-brandTeal/30 hover:bg-sky-500 transition flex items-center gap-2">📞 Call</a>
                         </div>
                         <a id="clientGoogleMapsBtn" href="#" target="_blank" class="w-full bg-brandNavy text-white font-black text-lg py-4 rounded-xl shadow-lg hover:bg-gray-900 transition text-center flex items-center justify-center gap-2"><span>📍</span> Open Live Map on Google Maps</a>
-                        <p class="text-[10px] text-gray-500 text-center mt-2">Shows driver's live location and route to your drop-off.</p>
                     </div>
 
                     <div id="searchingDriverMsg" class="bg-orange-50 border border-orange-200 rounded-xl p-6 mb-8">
@@ -208,9 +198,6 @@
         const SUPABASE_ANON_KEY = 'sb_publishable_8wr6hRZobbbHkQMsI75y8w_7uVmkND1'; 
         const GEOAPIFY_API_KEY = '63c0f2a51d984f7385414b0e4b46a2f1'; 
         
-        // 🚀 ADD YOUR GOOGLE MAPS API KEY HERE
-        const GOOGLE_MAPS_API_KEY = 'AlzaSyB_LQyJaTmkSiQy3r05qmvRXFJSNdAb8EA'; 
-        
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         
         let currentUserEmail = "", pickupCoords = null, dropoffCoords = null;
@@ -226,27 +213,17 @@
         let fallbackApplied = false, fallbackTimer = null, fallbackCountdownInterval = null;
         let activeOrderId = null, activeOrderRef = null;
 
-        // 🚀 GOOGLE MAP UPDATE FUNCTION
+        // 🚀 FORCE FREE GOOGLE MAP EMBED (NO API KEY)
         function updateGoogleMapFrame(lat, lng) {
             const frame = document.getElementById('googleMapFrame');
-            // If no API key is set, don't break the iframe (it will show an error), but for now we just set the src
-            if (GOOGLE_MAPS_API_KEY === 'YOUR_GOOGLE_MAPS_API_KEY') {
-                // Fallback to a simple search embed if no API key
-                frame.src = `https://maps.google.com/maps?q=${lat},${lng}&z=16&output=embed`;
-            } else {
-                frame.src = `https://www.google.com/maps/embed/v1/place?key=${GOOGLE_MAPS_API_KEY}&q=${lat},${lng}&zoom=16`;
-            }
+            frame.src = `https://maps.google.com/maps?q=${lat},${lng}&z=16&output=embed`;
         }
 
         function updateTrackingMapFrame(lat, lng) {
             const wrapper = document.getElementById('trackingMapWrapper');
             const frame = document.getElementById('trackingMapFrame');
             wrapper.classList.remove('hidden');
-            if (GOOGLE_MAPS_API_KEY === 'YOUR_GOOGLE_MAPS_API_KEY') {
-                frame.src = `https://maps.google.com/maps?q=${lat},${lng}&z=16&output=embed`;
-            } else {
-                frame.src = `https://www.google.com/maps/embed/v1/place?key=${GOOGLE_MAPS_API_KEY}&q=${lat},${lng}&zoom=16`;
-            }
+            frame.src = `https://maps.google.com/maps?q=${lat},${lng}&z=16&output=embed`;
         }
 
         // ============================================================
@@ -511,7 +488,6 @@
                 if (error || !order) { if (trackingRef) { document.getElementById('trackError').classList.remove('hidden'); document.getElementById('trackingScreen').classList.add('hidden'); showPublicTracking(); } return; }
                 currentTrackingOrderId = order.id; document.getElementById('displayTrackingRef').innerText = order.tracking_ref;
                 
-                // Initialize the tracking map with drop-off location
                 updateTrackingMapFrame(order.dropoff_lat, order.dropoff_lng);
 
                 if (order.status === 'accepted' || order.status === 'delivered') { document.getElementById('searchingDriverMsg').classList.add('hidden'); document.getElementById('driverInfoBox').classList.remove('hidden'); document.getElementById('driverNameText').innerText = order.driver_name || "Driver"; document.getElementById('driverCallBtn').href = "tel:" + (order.driver_phone || ""); document.getElementById('fallbackMsg').classList.add('hidden'); if (fallbackCountdownInterval) clearInterval(fallbackCountdownInterval); if (order.driver_phone) { db.from('drivers').select('profile_photo_url').eq('phone', order.driver_phone).single().then(({ data: driver }) => { if (driver && driver.profile_photo_url) document.getElementById('driverPhoto').src = driver.profile_photo_url; }); } document.getElementById('clientGoogleMapsBtn').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(order.dropoff_address)}`; }
@@ -520,7 +496,6 @@
                     const updated = payload.new;
                     if (updated.status === 'accepted') { if (fallbackTimer) clearTimeout(fallbackTimer); if (fallbackCountdownInterval) clearInterval(fallbackCountdownInterval); document.getElementById('fallbackMsg').classList.add('hidden'); document.getElementById('searchingDriverMsg').classList.add('hidden'); document.getElementById('driverInfoBox').classList.remove('hidden'); document.getElementById('driverNameText').innerText = updated.driver_name || "Driver"; document.getElementById('driverCallBtn').href = "tel:" + (updated.driver_phone || ""); if (updated.driver_phone) { db.from('drivers').select('profile_photo_url').eq('phone', updated.driver_phone).single().then(({ data: driver }) => { if (driver && driver.profile_photo_url) document.getElementById('driverPhoto').src = driver.profile_photo_url; }); } document.getElementById('clientGoogleMapsBtn').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(updated.dropoff_address)}`; }
                     
-                    // Update tracking map if driver location changes
                     if (updated.driver_lat && updated.driver_lng) {
                         updateTrackingMapFrame(updated.driver_lat, updated.driver_lng);
                     }
