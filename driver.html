@@ -8,15 +8,13 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="./config.js"></script>
     <script src="./lang.js"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
     <script>
         tailwind.config = { theme: { extend: { colors: { brandTeal: '#0ea5e9', brandNavy: '#0f172a', brandOrange: '#f97316', darkBg: '#111827', darkCard: '#1f2937' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
     </script>
     <style>
         body { font-family: 'Inter', sans-serif; }
-        #driverMap { height: 100%; min-height: 250px; width: 100%; border-radius: 0.5rem; z-index: 1; }
+        .driver-map-iframe { height: 250px; width: 100%; border-radius: 0.5rem; border: 0; }
         @keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
         .toast-slide { animation: slideIn 0.35s ease-out; }
     </style>
@@ -119,7 +117,7 @@
 
         let currentDriver = null;
         let globalTrackingChannel = null;
-        let isOnline = false, watchId = null, dbWatchId = null, driverMapInstance = null, driverMarker = null;
+        let isOnline = false, watchId = null, dbWatchId = null;
         let currentActiveOrderId = localStorage.getItem('bw_active_order') || null;
         let idleLocationInterval = null;
         let ordersChannel = null;
@@ -306,11 +304,15 @@
             showActiveDeliveryCard(order);
         }
 
+        // 🚀 SWITCHED TO GOOGLE MAPS IFRAME
         function showActiveDeliveryCard(order) {
             document.getElementById('requestsContainer').classList.add('hidden');
             document.getElementById('driverTabs').classList.add('hidden');
             document.getElementById('offlineMsg').classList.add('hidden');
             const lang = localStorage.getItem('bw_lang') || 'en';
+
+            // Build Google Maps URL
+            const mapSrc = `https://maps.google.com/maps?q=${order.dropoff_lat},${order.dropoff_lng}&z=16&output=embed`;
 
             const activeDiv = document.getElementById('activeDelivery');
             activeDiv.innerHTML = `
@@ -323,8 +325,13 @@
                         <p class="text-white font-bold font-mono text-lg">${order.receiver_phone}</p>
                         <a href="tel:${order.receiver_phone}" class="bg-brandTeal text-white px-5 py-2 rounded-lg font-bold shadow-lg">📞 ${translations[lang].dr_call}</a>
                     </div>
-                    <div class="relative mb-3"><div id="driverMap" style="height:250px; border-radius:0.5rem;"></div></div>
-                    <p class="text-[10px] text-gray-500 text-center mb-4">📍 Map is view-only. Destination is fixed — use the "Open in Google Maps" button below to navigate.</p>
+                    
+                    <!-- 🚀 GOOGLE MAP IFRAME -->
+                    <div class="relative mb-3">
+                        <iframe src="${mapSrc}" class="driver-map-iframe" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                    </div>
+                    
+                    <p class="text-[10px] text-gray-500 text-center mb-4">📍 This is the exact location the client booked.</p>
                     <div class="flex gap-3">
                         <button onclick="cancelRequestById(${order.id})" class="bg-gray-700 text-white px-4 py-4 rounded-xl">✖</button>
                         <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(order.dropoff_address)}" target="_blank" class="flex-1 bg-blue-600 text-white font-black py-4 rounded-xl text-center">${translations[lang].dr_maps}</a>
@@ -334,42 +341,8 @@
             `;
             activeDiv.classList.remove('hidden');
 
+            // Start broadcasting driver location
             setTimeout(() => {
-                if (driverMapInstance) {
-                    try { driverMapInstance.off(); } catch (_) {}
-                    try { driverMapInstance.remove(); } catch (_) {}
-                    driverMapInstance = null;
-                }
-                driverMarker = null;
-
-                const mapEl = document.getElementById('driverMap');
-                if (!mapEl) return;
-
-                // 🚀 UPDATED MAP TILES (ESRI World Street Map - Free, No API Key)
-                driverMapInstance = L.map('driverMap', {
-                    dragging: true, scrollWheelZoom: true, doubleClickZoom: true, touchZoom: true,
-                    boxZoom: false, keyboard: false, tap: false
-                }).setView([order.dropoff_lat, order.dropoff_lng], 15);
-
-                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-                    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012',
-                    maxZoom: 19
-                }).addTo(driverMapInstance);
-
-                const destMarker = L.marker([order.dropoff_lat, order.dropoff_lng], {
-                    draggable: false, autoPan: false
-                }).addTo(driverMapInstance);
-                destMarker.bindPopup("📍 Drop-off (fixed)");
-
-                destMarker.on('dragend', () => {
-                    destMarker.setLatLng([order.dropoff_lat, order.dropoff_lng]);
-                });
-
-                driverMapInstance.on('click', (e) => {
-                    if (e && e.originalEvent) e.originalEvent.stopPropagation?.();
-                });
-
-                setTimeout(() => driverMapInstance.invalidateSize(), 200);
                 startGPS();
             }, 300);
         }
@@ -605,10 +578,6 @@
 
         function startGPS() {
             if ("geolocation" in navigator) {
-                watchId = navigator.geolocation.watchPosition((pos) => {
-                    if(driverMapInstance && !driverMarker) driverMarker = L.marker([pos.coords.latitude, pos.coords.longitude]).addTo(driverMapInstance);
-                    else if (driverMarker) driverMarker.setLatLng([pos.coords.latitude, pos.coords.longitude]);
-                });
                 dbWatchId = navigator.geolocation.watchPosition(async (pos) => {
                     if (!currentActiveOrderId) return;
                     await db.from('orders').update({ driver_lat: pos.coords.latitude, driver_lng: pos.coords.longitude }).eq('id', currentActiveOrderId);
@@ -630,10 +599,7 @@
                 return;
             }
 
-            if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
             if (dbWatchId !== null) { navigator.geolocation.clearWatch(dbWatchId); dbWatchId = null; }
-            if (driverMarker && driverMapInstance) { driverMapInstance.removeLayer(driverMarker); driverMarker = null; }
-            if (driverMapInstance) { try { driverMapInstance.off(); } catch(_) {} driverMapInstance.remove(); driverMapInstance = null; }
 
             localStorage.removeItem('bw_active_order');
             currentActiveOrderId = null;
