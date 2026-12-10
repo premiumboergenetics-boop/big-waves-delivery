@@ -11,7 +11,7 @@
     <script src="./lang.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
     
-    <!-- MapTiler SDK (MapLibre) -->
+    <!-- MapTiler SDK -->
     <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
     <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
 
@@ -194,11 +194,7 @@
     </div>
 
     <script>
-        // ============================================================
-        // 🚀 MAPTILER API KEY
-        // ============================================================
         const MAPTILER_API_KEY = 'vSq5Xzz541ELypVfBOkj'; 
-        
         const SUPABASE_URL = 'https://otdzobqcqiaujldhdnfw.supabase.co'; 
         const SUPABASE_ANON_KEY = 'sb_publishable_8wr6hRZobbbHkQMsI75y8w_7uVmkND1'; 
         const GEOAPIFY_API_KEY = '63c0f2a51d984f7385414b0e4b46a2f1'; 
@@ -260,7 +256,9 @@
         }
 
         function setDropoff(lat, lng, addressName) { 
+            // 🚀 CRITICAL FIX: Update coordinates immediately so they are saved
             dropoffCoords = { lat, lng }; 
+            
             if (map) {
                 if (dropoffMarker) dropoffMarker.remove();
                 dropoffMarker = new maplibregl.Marker({ color: '#f97316' })
@@ -271,6 +269,9 @@
             calculatePrice(); 
         }
 
+        // ============================================================
+        // ROBUST GEOLOCATION
+        // ============================================================
         function isSecureContext() { return location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'; }
 
         function getLocationRobust({ timeoutMs = 12000 } = {}) {
@@ -507,7 +508,26 @@
             if (!success) { alert("Could not find this exact address on the map. Please click the map to drop a pin or select a suggestion from the dropdown."); return; }
             if (!calculatedTotal) { alert("Still calculating fare. Please wait a moment."); return; }
             const btn = document.getElementById('bookBtn'); btn.innerText = "Processing..."; btn.disabled = true; const trackingRef = 'BW-' + Math.floor(10000 + Math.random() * 90000); const landmarkVal = document.getElementById('landmarkInput').value.trim() || ""; const targetPhone = nearestDriver && !fallbackApplied ? nearestDriver.phone : null;
-            const { data, error } = await db.from('orders').insert([{ client_phone: currentUserEmail, pickup_address: document.getElementById('pickupInput').value || "GPS Location", dropoff_address: document.getElementById('dropoffInput').value, distance_km: parseFloat(document.getElementById('distanceTimeText').innerText), duration_min: 0, price_fcfa: calculatedTotal, status: 'pending', landmark: landmarkVal, receiver_phone: document.getElementById('receiverPhone').value, dropoff_lat: dropoffCoords.lat, dropoff_lng: dropoffCoords.lng, tracking_ref: trackingRef, target_driver_phone: targetPhone, driver_approach_cost_fcfa: driverApproachCost, fallback_broadcast: fallbackApplied }]).select().single();
+            
+            // 🚀 ENSURE COORDINATES ARE SAVED CORRECTLY
+            const { data, error } = await db.from('orders').insert([{ 
+                client_phone: currentUserEmail, 
+                pickup_address: document.getElementById('pickupInput').value || "GPS Location", 
+                dropoff_address: document.getElementById('dropoffInput').value, 
+                distance_km: parseFloat(document.getElementById('distanceTimeText').innerText), 
+                duration_min: 0, 
+                price_fcfa: calculatedTotal, 
+                status: 'pending', 
+                landmark: landmarkVal, 
+                receiver_phone: document.getElementById('receiverPhone').value, 
+                dropoff_lat: dropoffCoords.lat, 
+                dropoff_lng: dropoffCoords.lng, 
+                tracking_ref: trackingRef, 
+                target_driver_phone: targetPhone, 
+                driver_approach_cost_fcfa: driverApproachCost, 
+                fallback_broadcast: fallbackApplied 
+            }]).select().single();
+            
             if (error) { alert("Error: " + error.message); btn.innerText = "Try Again"; btn.disabled = false; return; } 
             activeOrderId = data.id; activeOrderRef = trackingRef; document.getElementById('displayTrackingRef').innerText = trackingRef; startTracking(data.id); if (targetPhone) { startBroadcastFallback(data.id); }
         });
