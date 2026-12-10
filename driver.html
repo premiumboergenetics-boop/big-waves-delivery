@@ -306,12 +306,6 @@
             showActiveDeliveryCard(order);
         }
 
-        // ============================================================
-        // Driver map: read-only for the destination pin, but the map
-        // is still pannable/zoomable so the driver can inspect it.
-        // Tapping the map does NOT change the drop-off location.
-        // The "Open in Google Maps" button (dr_maps) handles navigation.
-        // ============================================================
         function showActiveDeliveryCard(order) {
             document.getElementById('requestsContainer').classList.add('hidden');
             document.getElementById('driverTabs').classList.add('hidden');
@@ -351,32 +345,26 @@
                 const mapEl = document.getElementById('driverMap');
                 if (!mapEl) return;
 
-                // Read-only destination pin, but map stays pannable/zoomable
+                // 🚀 UPDATED MAP TILES (ESRI World Street Map - Free, No API Key)
                 driverMapInstance = L.map('driverMap', {
-                    dragging: true,
-                    scrollWheelZoom: true,
-                    doubleClickZoom: true,
-                    touchZoom: true,
-                    boxZoom: false,
-                    keyboard: false,
-                    tap: false
+                    dragging: true, scrollWheelZoom: true, doubleClickZoom: true, touchZoom: true,
+                    boxZoom: false, keyboard: false, tap: false
                 }).setView([order.dropoff_lat, order.dropoff_lng], 15);
 
-                L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png').addTo(driverMapInstance);
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012',
+                    maxZoom: 19
+                }).addTo(driverMapInstance);
 
-                // FIXED: non-draggable destination marker
                 const destMarker = L.marker([order.dropoff_lat, order.dropoff_lng], {
-                    draggable: false,
-                    autoPan: false
+                    draggable: false, autoPan: false
                 }).addTo(driverMapInstance);
                 destMarker.bindPopup("📍 Drop-off (fixed)");
 
-                // Defensive: if anything accidentally re-enables drag, snap back
                 destMarker.on('dragend', () => {
                     destMarker.setLatLng([order.dropoff_lat, order.dropoff_lng]);
                 });
 
-                // Explicitly swallow map clicks so nothing upstream can mutate drop-off coords
                 driverMapInstance.on('click', (e) => {
                     if (e && e.originalEvent) e.originalEvent.stopPropagation?.();
                 });

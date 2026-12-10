@@ -389,7 +389,11 @@
 
         function initMap() {
             map = L.map('map').setView([4.0511, 9.7679], 13);
-            L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png').addTo(map);
+            // 🚀 UPDATED MAP TILES (ESRI World Street Map - Free, No API Key)
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012',
+                maxZoom: 19
+            }).addTo(map);
 
             // Wire map click for drop-off IMMEDIATELY (not inside geolocation callback)
             map.on('click', function (e) {
