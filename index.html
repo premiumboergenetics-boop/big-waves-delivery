@@ -21,7 +21,7 @@
     <style>
         body { font-family: 'Inter', sans-serif; }
         .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
-        #map { height: 320px; width: 100%; border-radius: 0.75rem; border: 1px solid #e5e7eb; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); z-index: 1; }
+        #map { height: 280px; width: 100%; border-radius: 0.75rem; border: 1px solid #e5e7eb; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); z-index: 1; }
         #trackingMap { height: 300px; width: 100%; border-radius: 0.75rem; border: 1px solid #e5e7eb; z-index: 1; }
     </style>
 </head>
@@ -112,10 +112,7 @@
                     <h2 data-i18n="book_title" class="text-2xl font-black text-brandNavy mb-6">Book a Delivery</h2>
                     
                     <div id="map" class="mb-6"></div>
-                    <div class="bg-blue-50 border border-blue-200 p-3 rounded-lg mb-4 flex gap-3 items-center">
-                        <span class="text-2xl">👆</span>
-                        <p class="text-xs text-blue-800 font-semibold">Tap the map to accurately drop a pin.</p>
-                    </div>
+                    <p class="text-[10px] text-gray-400 text-center mb-4 -mt-3">Map shows general area. Please provide specific instructions below.</p>
 
                     <div id="geoStatusBanner" class="hidden mb-4 p-4 rounded-xl text-sm border"></div>
 
@@ -132,14 +129,18 @@
                             <div class="flex items-center gap-4 bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition">
                                 <div class="w-4 h-4 bg-brandOrange rounded-full ring-4 ring-orange-100 shrink-0"></div>
                                 <div class="flex-1">
-                                    <p data-i18n="dropoff_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Drop-off Location</p>
-                                    <input type="text" id="dropoffInput" placeholder="Search area..." autocomplete="off" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
+                                    <p data-i18n="dropoff_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Drop-off Area</p>
+                                    <input type="text" id="dropoffInput" placeholder="e.g. Bonapriso, Douala" autocomplete="off" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
                                 </div>
                             </div>
                             <ul id="searchResults" class="absolute left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-56 overflow-y-auto hidden z-50"></ul>
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition"><p data-i18n="landmark_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Landmark (Optional)</p><input type="text" id="landmarkInput" placeholder="e.g. Next to Total" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none"></div>
+                            <!-- 🚀 MANDATORY LANDMARK -->
+                            <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition border-l-4 border-l-red-500">
+                                <p data-i18n="landmark_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Exact Landmark / Instructions (Required)</p>
+                                <input type="text" id="landmarkInput" placeholder="e.g. Red gate next to Total" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
+                            </div>
                             <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition"><p data-i18n="receiver_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Receiver Phone</p><input type="tel" id="receiverPhone" placeholder="6XX XX XX XX" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none"></div>
                         </div>
                     </div>
@@ -229,13 +230,6 @@
             });
 
             map.addControl(new maplibregl.NavigationControl());
-
-            // 🚀 TAP MAP TO DROP PIN
-            map.on('click', function (e) {
-                const lng = e.lngLat.lng;
-                const lat = e.lngLat.lat;
-                setDropoff(lat, lng, `Pinned Location (Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)})`);
-            });
             
             requestGeolocation();
         }
@@ -259,10 +253,10 @@
             findNearestDriver();
         }
 
-        // 🚀 SET DROPOFF (Overrides search text if tapped on map)
         function setDropoff(lat, lng, addressName) { 
             dropoffCoords = { lat, lng }; 
             if (map) {
+                map.flyTo({ center: [lng, lat], zoom: 15 });
                 if (dropoffMarker) dropoffMarker.remove();
                 dropoffMarker = new maplibregl.Marker({ color: '#f97316' })
                     .setLngLat([lng, lat])
@@ -421,18 +415,6 @@
             }, 500);
         });
 
-        async function geocodeManualInput() {
-            const address = document.getElementById('dropoffInput').value.trim(); 
-            // 🚀 IF IT'S A PINNED LOCATION, RETURN TRUE IMMEDIATELY
-            if (address.startsWith('Pinned Location')) return true;
-            if (!address || address.startsWith('Lat:')) return false;
-            
-            const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(address)}&filter=countrycode:cm&bias=proximity:9.7679,4.0511&limit=1&apiKey=${GEOAPIFY_API_KEY}`;
-            const res = await fetch(url); const data = await res.json();
-            if (data.features && data.features.length > 0) { const place = data.features[0]; setDropoff(place.properties.lat, place.properties.lon, place.properties.formatted); return true; }
-            return false;
-        }
-
         function haversineKm(lat1, lng1, lat2, lng2) { const R = 6371; const dLat = (lat2 - lat1) * Math.PI / 180; const dLng = (lng2 - lng1) * Math.PI / 180; const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLng/2)**2; return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); }
 
         async function findNearestDriver() {
@@ -461,8 +443,8 @@
         function recalcTotals() { if (!deliveryCost) { calculatedTotal = 0; document.getElementById('priceText').innerText = "--- FCFA"; checkFormStatus(); return; } calculatedTotal = deliveryCost + driverApproachCost; document.getElementById('priceText').innerText = `${calculatedTotal} FCFA`; checkFormStatus(); }
 
         function checkFormStatus() {
-            const bookBtn = document.getElementById('bookBtn'); const phoneOk = document.getElementById('receiverPhone').value.replace(/\s/g,'').length >= 8;
-            if (pickupCoords && dropoffCoords && phoneOk && calculatedTotal > 0) { 
+            const bookBtn = document.getElementById('bookBtn'); const phoneOk = document.getElementById('receiverPhone').value.replace(/\s/g,'').length >= 8; const landmarkOk = document.getElementById('landmarkInput').value.trim().length > 2;
+            if (pickupCoords && dropoffCoords && phoneOk && landmarkOk && calculatedTotal > 0) { 
                 bookBtn.disabled = false; 
                 bookBtn.className = "w-full bg-brandOrange hover:bg-orange-500 text-white font-black text-lg py-4 rounded-xl shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer"; 
                 bookBtn.innerText = `Confirm Delivery - ${calculatedTotal} FCFA`; 
@@ -471,7 +453,8 @@
                 bookBtn.disabled = true; 
                 bookBtn.className = "w-full bg-gray-300 text-gray-500 font-black text-lg py-4 rounded-xl cursor-not-allowed transition-all"; 
                 if (!pickupCoords) bookBtn.innerText = "Waiting for GPS..."; 
-                else if (!dropoffCoords) bookBtn.innerText = "Select Drop-off Location (Tap Map or Dropdown)"; 
+                else if (!dropoffCoords) bookBtn.innerText = "Search & Select Drop-off Location"; 
+                else if (!landmarkOk) bookBtn.innerText = "Provide a Landmark/Instructions"; 
                 else if (!phoneOk) bookBtn.innerText = "Enter Receiver Phone"; 
                 else bookBtn.innerText = "Calculating fare..."; 
             }
@@ -490,8 +473,7 @@
 
         document.getElementById('bookBtn').addEventListener('click', async () => {
             if (!pickupCoords) { alert("Please wait for GPS or type your pickup address."); return; }
-            const success = await geocodeManualInput(); 
-            if (!success) { alert("Could not find this exact address on the map. Please click the map to drop a pin or select a suggestion from the dropdown."); return; }
+            if (!dropoffCoords) { alert("Please select a drop-off location from the suggestions."); return; }
             if (!calculatedTotal) { alert("Still calculating fare. Please wait a moment."); return; }
             const btn = document.getElementById('bookBtn'); btn.innerText = "Processing..."; btn.disabled = true; const trackingRef = 'BW-' + Math.floor(10000 + Math.random() * 90000); const landmarkVal = document.getElementById('landmarkInput').value.trim() || ""; const targetPhone = nearestDriver && !fallbackApplied ? nearestDriver.phone : null;
             
