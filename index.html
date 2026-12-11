@@ -11,7 +11,6 @@
     <script src="./lang.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
     
-    <!-- MapTiler SDK -->
     <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
     <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
 
@@ -32,25 +31,14 @@
                 <img id="navLogo" alt="Big Waves Logo" class="h-10 w-10 rounded-xl shadow-lg shadow-brandTeal/30 bg-white object-cover">
                 <div><h1 class="text-xl font-black tracking-tighter leading-none">BIG WAVES</h1><p class="text-[10px] text-brandTeal font-bold tracking-widest leading-none mt-1 uppercase">Delivery</p></div>
             </div>
-            
-            <nav class="hidden md:flex gap-6 text-sm font-semibold text-gray-300 items-center">
-                <a href="index.html" data-i18n="nav_book" class="hover:text-white transition">Book Delivery</a>
-                <a href="about.html" data-i18n="nav_about" class="hover:text-white transition">About Us</a>
-                <a href="contact.html" data-i18n="nav_contact" class="hover:text-white transition">Contact</a>
-                <a href="driver.html" data-i18n="nav_driver" class="hover:text-white transition">Driver Portal</a>
-                <a href="admin.html" data-i18n="nav_admin" class="hover:text-white transition">Admin</a>
-            </nav>
-
             <div class="flex items-center gap-3 shrink-0">
-                <button id="logoutBtn" data-i18n="nav_logout" class="hidden text-xs bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg font-bold transition">Logout</button>
+                <button id="logoutBtn" class="hidden text-xs bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg font-bold transition">Logout</button>
             </div>
         </div>
     </header>
 
     <main class="flex-1 w-full flex flex-col items-center pb-32 overflow-y-auto">
-
         <div id="appScreen" class="w-full max-w-6xl px-4 py-8 flex flex-col md:flex-row gap-8">
-            
             <div class="hidden md:flex flex-col w-1/3 gap-6">
                 <div class="rounded-2xl overflow-hidden shadow-lg h-64 relative group">
                     <img id="bookingHeroImg" alt="Delivery Bike" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
@@ -71,41 +59,36 @@
 
                     <div class="space-y-4 relative z-20">
                         
-                        <!-- 🚀 1. PICKUP LOCATION -->
+                        <!-- PICKUP -->
                         <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
                             <div class="flex justify-between items-center mb-1">
-                                <p class="text-[10px] font-bold text-gray-400 uppercase">Pickup Location (Where is the item?)</p>
+                                <p class="text-[10px] font-bold text-gray-400 uppercase">Pickup Location</p>
                                 <button id="changePickupBtn" onclick="toggleEdit('pickup')" class="text-[10px] font-bold text-brandTeal hover:underline">Change</button>
                             </div>
-                            
                             <div id="pickupDefaultBox" class="flex items-center gap-3">
                                 <div class="w-4 h-4 bg-brandTeal rounded-full ring-4 ring-teal-100 shrink-0"></div>
                                 <input type="text" id="pickupDisplay" value="My Current Location (GPS)" disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
                             </div>
-
                             <div id="pickupEditBox" class="hidden flex items-center gap-3">
                                 <div class="w-4 h-4 bg-brandTeal rounded-full ring-4 ring-teal-100 shrink-0"></div>
                                 <input type="text" id="pickupInput" placeholder="Type pickup address (e.g. Akwa)" class="w-full bg-white border border-gray-300 rounded-lg p-2 text-sm font-bold text-gray-800 outline-none focus:border-brandTeal">
                             </div>
                         </div>
 
-                        <!-- 🚀 2. DROPOFF LOCATION -->
+                        <!-- DROPOFF -->
                         <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 relative">
                             <div class="flex justify-between items-center mb-1">
-                                <p class="text-[10px] font-bold text-gray-400 uppercase">Drop-off Location (Where is it going?)</p>
+                                <p class="text-[10px] font-bold text-gray-400 uppercase">Drop-off Location</p>
                                 <button id="changeDropoffBtn" onclick="toggleEdit('dropoff')" class="text-[10px] font-bold text-brandTeal hover:underline">Use My Location</button>
                             </div>
-                            
                             <div id="dropoffDefaultBox" class="flex items-center gap-3 hidden">
                                 <div class="w-4 h-4 bg-brandOrange rounded-full ring-4 ring-orange-100 shrink-0"></div>
                                 <input type="text" id="dropoffDisplay" value="My Current Location (GPS)" disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
                             </div>
-
                             <div id="dropoffEditBox" class="flex items-center gap-3">
                                 <div class="w-4 h-4 bg-brandOrange rounded-full ring-4 ring-orange-100 shrink-0"></div>
                                 <input type="text" id="dropoffInput" placeholder="Type drop-off address (e.g. Logpom)" autocomplete="off" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
                             </div>
-                            
                             <ul id="searchResults" class="absolute left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-48 overflow-y-auto hidden z-50"></ul>
                         </div>
 
@@ -155,14 +138,13 @@
             map = new maplibregl.Map({
                 container: 'map',
                 style: `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`,
-                center: [9.7679, 4.0511], // Douala
+                center: [9.7679, 4.0511], 
                 zoom: 12
             });
             map.addControl(new maplibregl.NavigationControl());
             requestGeolocation();
         }
 
-        // 🚀 1. GET CLIENT LOCATION ON LOAD
         function requestGeolocation() {
             if ("geolocation" in navigator) {
                 navigator.geolocation.getCurrentPosition(
@@ -177,35 +159,30 @@
                         document.getElementById('pickupDisplay').value = "My Current Location (GPS)";
                         checkFormStatus();
                     },
-                    (err) => { alert("Please enable GPS to proceed."); },
+                    (err) => { alert("Please enable GPS."); },
                     { enableHighAccuracy: true }
                 );
             }
         }
 
-        // 🚀 2. TOGGLE EDIT FUNCTION (Handles both Pickup and Dropoff)
         function toggleEdit(type) {
             const defaultBox = document.getElementById(type + 'DefaultBox');
             const editBox = document.getElementById(type + 'EditBox');
             const btn = document.getElementById('change' + type.charAt(0).toUpperCase() + type.slice(1) + 'Btn');
 
             if (editBox.classList.contains('hidden')) {
-                // Switch to Edit Mode
                 defaultBox.classList.add('hidden');
                 editBox.classList.remove('hidden');
                 document.getElementById(type + 'Input').focus();
                 btn.innerText = "Use My Location";
                 
-                // Clear coords so they must type a new one
                 if (type === 'pickup') { pickupCoords = null; if(pickupMarker) pickupMarker.remove(); }
                 if (type === 'dropoff') { dropoffCoords = null; if(dropoffMarker) dropoffMarker.remove(); }
             } else {
-                // Revert to My Location Mode
                 defaultBox.classList.remove('hidden');
                 editBox.classList.add('hidden');
                 btn.innerText = "Change";
                 
-                // Reset coords to client
                 if (type === 'pickup') { 
                     pickupCoords = clientCoords; 
                     if (pickupMarker) pickupMarker.setLngLat([clientCoords.lng, clientCoords.lat]);
@@ -220,7 +197,6 @@
             calculatePrice();
         }
 
-        // 🚀 3. SEARCH PICKUP
         let pickupTimeout;
         document.getElementById('pickupInput').addEventListener('input', function() {
             const query = this.value; clearTimeout(pickupTimeout); if (query.length < 3) return;
@@ -240,7 +216,6 @@
             }, 800);
         });
 
-        // 🚀 4. SEARCH DROPOFF
         let dropoffTimeout;
         document.getElementById('dropoffInput').addEventListener('input', function() {
             const query = this.value; clearTimeout(dropoffTimeout); if (query.length < 3) { document.getElementById('searchResults').classList.add('hidden'); return; }
@@ -271,7 +246,6 @@
             }, 500);
         });
 
-        // 🚀 5. CALCULATE PRICE (Driver -> Pickup + Pickup -> Dropoff)
         async function calculatePrice() {
             if (!clientCoords || !pickupCoords || !dropoffCoords) { checkFormStatus(); return; }
             
@@ -302,7 +276,6 @@
             checkFormStatus();
         }
 
-        // 🚀 6. ENABLE/DISABLE BOOK BUTTON
         function checkFormStatus() {
             const bookBtn = document.getElementById('bookBtn'); 
             const landmarkOk = document.getElementById('landmarkInput').value.trim().length > 2; 
@@ -326,7 +299,34 @@
         document.getElementById('receiverPhone').addEventListener('input', checkFormStatus);
         document.getElementById('pickupInput').addEventListener('input', checkFormStatus);
 
-        // INIT
+        document.getElementById('bookBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('bookBtn'); btn.innerText = "Processing..."; btn.disabled = true;
+            const trackingRef = 'BW-' + Math.floor(10000 + Math.random() * 90000);
+            
+            const finalPickupText = document.getElementById('pickupEditBox').classList.contains('hidden') ? "My Current Location" : document.getElementById('pickupInput').value;
+            const finalDropoffText = document.getElementById('dropoffEditBox').classList.contains('hidden') ? "My Current Location" : document.getElementById('dropoffInput').value;
+
+            const { data, error } = await db.from('orders').insert([{ 
+                client_phone: "Guest", 
+                pickup_address: finalPickupText,
+                dropoff_address: finalDropoffText,
+                price_fcfa: calculatedTotal, 
+                status: 'pending', 
+                landmark: document.getElementById('landmarkInput').value, 
+                receiver_phone: document.getElementById('receiverPhone').value, 
+                dropoff_lat: dropoffCoords.lat, 
+                dropoff_lng: dropoffCoords.lng,
+                pickup_lat: pickupCoords.lat,
+                pickup_lng: pickupCoords.lng,
+                tracking_ref: trackingRef
+            }]).select().single();
+            
+            if (error) { alert("Error: " + error.message); btn.innerText = "Try Again"; btn.disabled = false; return; } 
+            
+            alert("Delivery Booked Successfully! \nPrice: " + calculatedTotal + " FCFA");
+            location.reload(); 
+        });
+
         window.onload = () => { initMap(); };
     </script>
 </body>
