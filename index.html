@@ -22,7 +22,6 @@
         body { font-family: 'Inter', sans-serif; }
         .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
         #map { height: 280px; width: 100%; border-radius: 0.75rem; border: 1px solid #e5e7eb; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); z-index: 1; }
-        #trackingMap { height: 300px; width: 100%; border-radius: 0.75rem; border: 1px solid #e5e7eb; z-index: 1; }
     </style>
 </head>
 <body class="bg-brandLight text-gray-800 h-screen flex flex-col">
@@ -36,7 +35,6 @@
             
             <nav class="hidden md:flex gap-6 text-sm font-semibold text-gray-300 items-center">
                 <a href="index.html" data-i18n="nav_book" class="hover:text-white transition">Book Delivery</a>
-                <a href="#" onclick="showPublicTracking()" data-i18n="nav_track" class="hover:text-white transition">Track Delivery</a>
                 <a href="about.html" data-i18n="nav_about" class="hover:text-white transition">About Us</a>
                 <a href="contact.html" data-i18n="nav_contact" class="hover:text-white transition">Contact</a>
                 <a href="driver.html" data-i18n="nav_driver" class="hover:text-white transition">Driver Portal</a>
@@ -44,10 +42,6 @@
             </nav>
 
             <div class="flex items-center gap-3 shrink-0">
-                <div class="flex items-center bg-gray-900 rounded-lg p-1 border border-gray-700">
-                    <button id="btn-en" onclick="setLanguage('en')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">EN</button>
-                    <button id="btn-fr" onclick="setLanguage('fr')" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded font-bold transition">FR</button>
-                </div>
                 <button id="logoutBtn" data-i18n="nav_logout" class="hidden text-xs bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg font-bold transition">Logout</button>
             </div>
         </div>
@@ -55,146 +49,91 @@
 
     <main class="flex-1 w-full flex flex-col items-center pb-32 overflow-y-auto">
 
-        <div id="publicTrackingScreen" class="hidden w-full max-w-md mt-12 p-8 bg-white rounded-2xl shadow-xl border border-gray-100">
-            <h2 data-i18n="track_title" class="text-2xl font-black text-brandNavy mb-2 text-center">Track Your Delivery</h2>
-            <p data-i18n="track_sub" class="text-gray-500 text-sm text-center mb-6">Enter the tracking code provided when you booked.</p>
-            <form id="trackForm" class="space-y-4">
-                <input type="text" id="trackingInput" required placeholder="e.g. BW-84920" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-center text-lg font-black tracking-widest focus:ring-2 focus:ring-brandTeal outline-none uppercase">
-                <button type="submit" data-i18n="btn_find" class="w-full bg-brandNavy text-white font-bold py-3.5 rounded-xl hover:bg-gray-900 transition">Find Delivery</button>
-                <p id="trackError" data-i18n="track_error" class="text-red-500 text-center text-sm font-bold hidden">Delivery not found. Check the code.</p>
-            </form>
-        </div>
-
-        <div id="authScreen" class="w-full max-w-md mt-12 p-8 bg-white rounded-2xl shadow-xl border border-gray-100">
-            <div class="text-center mb-8">
-                <h2 data-i18n="welcome_back" class="text-3xl font-black text-brandNavy mb-2">Welcome Back</h2>
-                <p data-i18n="welcome_sub" class="text-gray-500 text-sm">Login or create an account to start sending packages.</p>
-            </div>
-            <form id="loginForm" class="space-y-4">
-                <div id="signupFields" class="space-y-4 hidden border-b border-gray-100 pb-4 mb-4">
-                    <div><label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Full Name</label><input type="text" id="regName" placeholder="John Doe" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
-                    <div><label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Phone Number</label><input type="tel" id="regPhone" placeholder="6XX XX XX XX" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
-                    <div><label class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Home Address</label><input type="text" id="regAddress" placeholder="e.g. Bonapriso, Douala" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
-                </div>
-                <div><label data-i18n="email_label" class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Email Address</label><input type="email" id="loginEmail" required placeholder="you@example.com" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
-                <div><label data-i18n="password_label" class="block text-xs font-bold text-gray-600 uppercase tracking-wide mb-1">Password</label><input type="password" id="loginPassword" required placeholder="••••••••" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brandTeal outline-none transition"></div>
-                <div class="flex justify-end mt-1"><button type="button" data-i18n="forgot_pass" onclick="forgotPassword()" class="text-xs text-brandTeal font-bold hover:underline">Forgot Password?</button></div>
-                <div class="flex items-start gap-3 mt-2"><input type="checkbox" id="termsCheck" required class="mt-1 w-5 h-5 text-brandTeal border-gray-300 rounded focus:ring-brandTeal cursor-pointer"><label for="termsCheck" data-i18n="terms_agree" class="text-xs text-gray-500 leading-tight cursor-pointer">I agree to the Terms & Conditions.</label></div>
-                <div class="flex gap-3 pt-2">
-                    <button type="button" id="signupBtn" data-i18n="btn_signup" onclick="toggleAuthMode(true)" class="flex-1 bg-white border-2 border-gray-200 text-gray-700 font-bold py-3 rounded-xl hover:bg-gray-50 transition">Sign Up</button>
-                    <button type="submit" id="loginBtn" data-i18n="btn_login" class="flex-1 bg-brandTeal text-white font-bold py-3 rounded-xl hover:bg-sky-500 shadow-lg transition">Log In</button>
-                </div>
-                <p id="authMessage" class="text-center text-sm font-bold mt-2 hidden"></p>
-            </form>
-        </div>
-
-        <div id="appScreen" class="hidden w-full max-w-6xl px-4 py-8 flex flex-col md:flex-row gap-8">
+        <div id="appScreen" class="w-full max-w-6xl px-4 py-8 flex flex-col md:flex-row gap-8">
+            
             <div class="hidden md:flex flex-col w-1/3 gap-6">
                 <div class="rounded-2xl overflow-hidden shadow-lg h-64 relative group">
                     <img id="bookingHeroImg" alt="Delivery Bike" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-6">
                         <div>
-                            <p data-i18n="sidebar_title" class="text-white font-black text-xl">Fast. Secure. Reliable.</p>
-                            <p data-i18n="sidebar_sub" class="text-gray-300 text-xs">Delivering across Cameroon.</p>
+                            <p class="text-white font-black text-xl">Fast. Secure. Reliable.</p>
+                            <p class="text-gray-300 text-xs">Delivering across Cameroon.</p>
                         </div>
                     </div>
-                </div>
-                <div class="bg-gradient-to-br from-brandNavy to-gray-900 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
-                    <div class="absolute -right-4 -top-4 text-6xl opacity-20">🚀</div>
-                    <h3 data-i18n="sidebar_express_title" class="font-bold text-lg mb-1">Need it there in 30 mins?</h3>
-                    <p data-i18n="sidebar_express_sub" class="text-xs text-gray-400 mb-4">Our express drivers are ready.</p>
-                    <span data-i18n="sidebar_express_badge" class="text-xs font-bold bg-brandOrange text-white px-3 py-1.5 rounded-full">Express Delivery</span>
                 </div>
             </div>
 
             <div class="w-full md:w-2/3 flex flex-col gap-6">
-                <div id="bookingScreen" class="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8">
-                    <h2 data-i18n="book_title" class="text-2xl font-black text-brandNavy mb-6">Book a Delivery</h2>
+                <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8">
+                    <h2 class="text-2xl font-black text-brandNavy mb-6">Book a Courier</h2>
                     
                     <div id="map" class="mb-6"></div>
-                    <p class="text-[10px] text-gray-400 text-center mb-4 -mt-3">Map shows general area. Please provide specific instructions below.</p>
-
-                    <div id="geoStatusBanner" class="hidden mb-4 p-4 rounded-xl text-sm border"></div>
 
                     <div class="space-y-4 relative z-20">
-                        <div class="flex items-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
-                            <div class="w-4 h-4 bg-brandTeal rounded-full ring-4 ring-teal-100 shrink-0"></div>
-                            <div class="flex-1">
-                                <p data-i18n="pickup_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Pickup Location</p>
-                                <input type="text" id="pickupInput" placeholder="Detecting actual GPS..." class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
+                        
+                        <!-- 🚀 1. PICKUP LOCATION -->
+                        <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
+                            <div class="flex justify-between items-center mb-1">
+                                <p class="text-[10px] font-bold text-gray-400 uppercase">Pickup Location (Where is the item?)</p>
+                                <button id="changePickupBtn" onclick="toggleEdit('pickup')" class="text-[10px] font-bold text-brandTeal hover:underline">Change</button>
                             </div>
-                            <button id="retryGeoBtn" onclick="retryGeolocation()" class="hidden text-xs bg-brandTeal text-white font-bold px-3 py-1.5 rounded-lg shrink-0">Retry GPS</button>
+                            
+                            <div id="pickupDefaultBox" class="flex items-center gap-3">
+                                <div class="w-4 h-4 bg-brandTeal rounded-full ring-4 ring-teal-100 shrink-0"></div>
+                                <input type="text" id="pickupDisplay" value="My Current Location (GPS)" disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
+                            </div>
+
+                            <div id="pickupEditBox" class="hidden flex items-center gap-3">
+                                <div class="w-4 h-4 bg-brandTeal rounded-full ring-4 ring-teal-100 shrink-0"></div>
+                                <input type="text" id="pickupInput" placeholder="Type pickup address (e.g. Akwa)" class="w-full bg-white border border-gray-300 rounded-lg p-2 text-sm font-bold text-gray-800 outline-none focus:border-brandTeal">
+                            </div>
                         </div>
-                        <div class="relative">
-                            <div class="flex items-center gap-4 bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition">
+
+                        <!-- 🚀 2. DROPOFF LOCATION -->
+                        <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 relative">
+                            <div class="flex justify-between items-center mb-1">
+                                <p class="text-[10px] font-bold text-gray-400 uppercase">Drop-off Location (Where is it going?)</p>
+                                <button id="changeDropoffBtn" onclick="toggleEdit('dropoff')" class="text-[10px] font-bold text-brandTeal hover:underline">Use My Location</button>
+                            </div>
+                            
+                            <div id="dropoffDefaultBox" class="flex items-center gap-3 hidden">
                                 <div class="w-4 h-4 bg-brandOrange rounded-full ring-4 ring-orange-100 shrink-0"></div>
-                                <div class="flex-1">
-                                    <p data-i18n="dropoff_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Drop-off Area</p>
-                                    <input type="text" id="dropoffInput" placeholder="e.g. Bonapriso, Douala" autocomplete="off" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
-                                </div>
+                                <input type="text" id="dropoffDisplay" value="My Current Location (GPS)" disabled class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
                             </div>
-                            <ul id="searchResults" class="absolute left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-56 overflow-y-auto hidden z-50"></ul>
+
+                            <div id="dropoffEditBox" class="flex items-center gap-3">
+                                <div class="w-4 h-4 bg-brandOrange rounded-full ring-4 ring-orange-100 shrink-0"></div>
+                                <input type="text" id="dropoffInput" placeholder="Type drop-off address (e.g. Logpom)" autocomplete="off" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
+                            </div>
+                            
+                            <ul id="searchResults" class="absolute left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-48 overflow-y-auto hidden z-50"></ul>
                         </div>
+
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <!-- 🚀 MANDATORY LANDMARK -->
-                            <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition border-l-4 border-l-red-500">
-                                <p data-i18n="landmark_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Exact Landmark / Instructions (Required)</p>
+                            <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm border-l-4 border-l-red-500">
+                                <p class="text-[10px] font-bold text-gray-400 uppercase mb-1">Exact Landmark (Required)</p>
                                 <input type="text" id="landmarkInput" placeholder="e.g. Red gate next to Total" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
                             </div>
-                            <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm focus-within:border-brandTeal transition"><p data-i18n="receiver_label" class="text-[10px] font-bold text-gray-400 uppercase mb-1">Receiver Phone</p><input type="tel" id="receiverPhone" placeholder="6XX XX XX XX" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none"></div>
+                            <div class="bg-white p-4 rounded-xl border border-gray-300 shadow-sm">
+                                <p class="text-[10px] font-bold text-gray-400 uppercase mb-1">Receiver Phone</p>
+                                <input type="tel" id="receiverPhone" placeholder="6XX XX XX XX" class="w-full bg-transparent text-sm font-bold text-gray-800 outline-none">
+                            </div>
                         </div>
                     </div>
 
                     <div id="summaryCard" class="mt-6 bg-gray-50 rounded-xl p-5 border border-gray-200 hidden">
-                        <div class="flex justify-between text-sm mb-2 text-gray-600"><span data-i18n="base_fare">Base Fare</span><span class="font-bold text-gray-900">500 FCFA</span></div>
-                        <div class="flex justify-between text-sm mb-2 text-gray-600"><span data-i18n="dist_time">Delivery Distance & Time</span><span id="distanceTimeText" class="font-bold text-gray-900">-- km / -- min</span></div>
-                        <div id="driverApproachRow" class="hidden">
-                            <div class="flex justify-between text-sm mb-2 text-gray-600"><span data-i18n="driver_to_pickup">Driver to Pickup</span><span id="driverApproachText" class="font-bold text-gray-900">-- km / -- min</span></div>
-                            <div class="flex justify-between text-sm mb-2 text-gray-600"><span data-i18n="nearest_driver">Nearest Driver</span><span id="nearestDriverText" class="font-bold text-brandTeal">Searching...</span></div>
-                        </div>
-                        <div class="flex justify-between text-sm mb-2 text-gray-600"><span data-i18n="fuel">Fuel Surcharge</span><span class="font-bold text-gray-900">12%</span></div>
-                        <div class="flex justify-between items-center mt-4 pt-4 border-t border-gray-300"><span data-i18n="total_price" class="font-black text-gray-800 text-lg">Total Price</span><span id="priceText" class="text-3xl font-black text-brandNavy">-- FCFA</span></div>
+                        <div class="flex justify-between text-sm mb-2 text-gray-600"><span>Base Fare</span><span class="font-bold text-gray-900">500 FCFA</span></div>
+                        <div class="flex justify-between text-sm mb-2 text-gray-600"><span>Driver to Pickup</span><span id="pickupDistText" class="font-bold text-gray-900">-- km</span></div>
+                        <div class="flex justify-between text-sm mb-2 text-gray-600"><span>Delivery Distance</span><span id="deliveryDistText" class="font-bold text-gray-900">-- km</span></div>
+                        <div class="flex justify-between items-center mt-4 pt-4 border-t border-gray-300"><span class="font-black text-gray-800 text-lg">Total Price</span><span id="priceText" class="text-3xl font-black text-brandNavy">-- FCFA</span></div>
                     </div>
-                </div>
-
-                <div id="trackingScreen" class="hidden bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8 text-center">
-                    <h2 data-i18n="live_tracking" class="text-2xl font-black text-brandNavy mb-2">Live Tracking</h2>
-                    <p class="text-sm text-gray-500 mb-8">Ref: <span id="displayTrackingRef" class="font-bold text-brandTeal">---</span></p>
-                    
-                    <div id="trackingMapWrapper" class="mb-6 rounded-xl overflow-hidden shadow-lg border border-gray-200 hidden">
-                        <div id="trackingMap"></div>
-                    </div>
-
-                    <div id="driverInfoBox" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-5 mb-8 text-left">
-                        <div class="flex items-center justify-between mb-4">
-                            <div class="flex items-center gap-3">
-                                <img id="driverPhoto" alt="Driver" class="w-12 h-12 rounded-full object-cover border-2 border-brandTeal">
-                                <div>
-                                    <p data-i18n="driver_info" class="text-xs text-gray-500 font-bold uppercase">Your Driver</p>
-                                    <p class="font-black text-gray-800 text-lg" id="driverNameText">Driver Name</p>
-                                </div>
-                            </div>
-                            <a id="driverCallBtn" href="#" data-i18n="btn_call" class="bg-brandTeal text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-brandTeal/30 hover:bg-sky-500 transition flex items-center gap-2">📞 Call</a>
-                        </div>
-                        <a id="clientGoogleMapsBtn" href="#" target="_blank" class="w-full bg-brandNavy text-white font-black text-lg py-4 rounded-xl shadow-lg hover:bg-gray-900 transition text-center flex items-center justify-center gap-2"><span>📍</span> Open Live Map on Google Maps</a>
-                    </div>
-
-                    <div id="searchingDriverMsg" class="bg-orange-50 border border-orange-200 rounded-xl p-6 mb-8">
-                        <span class="text-4xl block mb-3 animate-pulse">🏍️</span>
-                        <p data-i18n="searching_driver" class="font-bold text-orange-600">Searching for a driver...</p>
-                        <p data-i18n="please_wait" class="text-xs text-orange-500 mt-1">Please wait, we are finding the closest rider.</p>
-                    </div>
-
-                    <p id="fallbackMsg" class="hidden mb-6"></p>
-                    <div id="clientCancelDiv" class="mb-4"><button data-i18n="btn_cancel_deliv" onclick="clientCancelOrder()" class="w-full bg-red-100 text-red-600 font-bold py-3 rounded-xl hover:bg-red-200 transition text-sm">Cancel Delivery</button></div>
-                    <button data-i18n="btn_book_another" onclick="location.reload()" class="w-full bg-gray-100 text-gray-600 font-bold py-4 rounded-xl hover:bg-gray-200 transition">Book Another Delivery</button>
                 </div>
             </div>
         </div>
     </main>
 
-    <div id="actionBar" class="hidden fixed bottom-0 left-0 right-0 glass-panel border-t border-gray-200 p-4 shadow-[0_-10px_20px_-10px_rgba(0,0,0,0.1)] z-50">
-        <div class="max-w-3xl mx-auto"><button id="bookBtn" data-i18n="btn_waiting_gps" disabled class="w-full bg-gray-300 text-gray-500 font-black text-lg py-4 rounded-xl cursor-not-allowed transition-all">Waiting for GPS Location...</button></div>
+    <div id="actionBar" class="fixed bottom-0 left-0 right-0 glass-panel border-t border-gray-200 p-4 shadow-lg z-50">
+        <div class="max-w-3xl mx-auto"><button id="bookBtn" disabled class="w-full bg-gray-300 text-gray-500 font-black text-lg py-4 rounded-xl cursor-not-allowed transition-all">Waiting for GPS...</button></div>
     </div>
 
     <script>
@@ -205,343 +144,190 @@
         
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         
-        let currentUserEmail = "", pickupCoords = null, dropoffCoords = null;
-        let map, pickupMarker, dropoffMarker, trackMap, trackDriverMarker, trackDropoffMarker;
-        let activeTrackingChannel = null;
-        let currentTrackingOrderId = null;
-        let isSignupMode = false;
+        let clientCoords = null, pickupCoords = null, dropoffCoords = null;
+        let map, clientMarker, pickupMarker, dropoffMarker;
+        let calculatedTotal = 0;
 
-        const PRICING = { baseFare: 500, perKm: 55, perMin: 12, fuelSurcharge: 0.12 };
-        const FALLBACK_TIMEOUT_MS = 45000;
-        const FALLBACK_DRIVER_COST_FACTOR = 0.5;
-
-        let nearestDriver = null, driverApproachCost = 0, deliveryCost = 0, calculatedTotal = 0;
-        let fallbackApplied = false, fallbackTimer = null, fallbackCountdownInterval = null;
-        let activeOrderId = null, activeOrderRef = null;
+        const PRICING = { baseFare: 500, perKm: 55 };
 
         function initMap() {
             if (map) return;
-            
             map = new maplibregl.Map({
                 container: 'map',
                 style: `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`,
-                center: [9.7679, 4.0511], // Douala lng, lat
+                center: [9.7679, 4.0511], // Douala
                 zoom: 12
             });
-
             map.addControl(new maplibregl.NavigationControl());
-            
             requestGeolocation();
         }
 
-        function setPickupFromCoords(lat, lng, label = "My Current Location (GPS)") {
-            pickupCoords = { lat, lng };
-            if (map) {
-                map.flyTo({ center: [lng, lat], zoom: 14 });
-                if (pickupMarker) pickupMarker.remove();
-                pickupMarker = new maplibregl.Marker({ color: '#0ea5e9' })
-                    .setLngLat([lng, lat])
-                    .addTo(map);
-            }
-            document.getElementById('pickupInput').value = label;
-            document.getElementById('pickupInput').disabled = false;
-            document.getElementById('retryGeoBtn').classList.add('hidden');
-            ['dropoffInput', 'landmarkInput', 'receiverPhone'].forEach(id => {
-                document.getElementById(id).disabled = false;
-            });
-            checkFormStatus();
-            findNearestDriver();
-        }
-
-        function setDropoff(lat, lng, addressName) { 
-            dropoffCoords = { lat, lng }; 
-            if (map) {
-                map.flyTo({ center: [lng, lat], zoom: 15 });
-                if (dropoffMarker) dropoffMarker.remove();
-                dropoffMarker = new maplibregl.Marker({ color: '#f97316' })
-                    .setLngLat([lng, lat])
-                    .addTo(map);
-            }
-            document.getElementById('dropoffInput').value = addressName || `Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`; 
-            calculatePrice(); 
-        }
-
-        function isSecureContext() { return location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'; }
-
-        function getLocationRobust({ timeoutMs = 12000 } = {}) {
-            return new Promise((resolve, reject) => {
-                if (!('geolocation' in navigator)) return reject(new Error('Geolocation is not supported by this browser.'));
-                if (!isSecureContext()) return reject(new Error('Location requires HTTPS.'));
-
-                const attempt = (opts, isRetry) => {
-                    let settled = false;
-                    const onSuccess = (pos) => { if (settled) return; settled = true; resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }); };
-                    const onError = (err) => {
-                        if (settled) return;
-                        if (!isRetry && (err.code === err.TIMEOUT || err.code === err.POSITION_UNAVAILABLE)) {
-                            settled = true; console.warn('[Geo] High-accuracy failed, retrying with low accuracy…');
-                            return attempt({ enableHighAccuracy: false, timeout: timeoutMs, maximumAge: 120000 }, true);
-                        }
-                        settled = true;
-                        let msg = 'Could not detect your position.';
-                        if (err.code === err.PERMISSION_DENIED) msg = 'Location permission denied. Tap the 🔒 icon in your browser address bar → allow Location → then tap Retry GPS.';
-                        else if (err.code === err.POSITION_UNAVAILABLE) msg = 'GPS signal unavailable. Move near a window or outdoors, then tap Retry GPS.';
-                        else if (err.code === err.TIMEOUT) msg = 'GPS timed out. Make sure Location is ON and you have a clear view of the sky, then tap Retry GPS.';
-                        reject(new Error(msg));
-                    };
-                    navigator.geolocation.getCurrentPosition(onSuccess, onError, opts);
-                };
-                attempt({ enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 30000 }, false);
-            });
-        }
-
-        function showGeoBanner(message, type = 'warning', showRetry = true) {
-            const banner = document.getElementById('geoStatusBanner');
-            banner.classList.remove('hidden');
-            banner.className = 'mb-4 p-4 rounded-xl text-sm border ' + (type === 'error' ? 'bg-red-50 border-red-200 text-red-700' : 'bg-orange-50 border-orange-200 text-orange-700');
-            banner.innerHTML = `
-                <div class="flex items-start justify-between gap-3">
-                    <div class="flex-1">
-                        <p class="font-bold mb-1">${type === 'error' ? '⚠️ Location unavailable' : '📍 Location issue'}</p>
-                        <p class="text-xs leading-relaxed">${message}</p>
-                        <p class="text-xs mt-2 opacity-80">You can also type your <strong>pickup address</strong> in the field above — no need to wait for GPS.</p>
-                    </div>
-                    ${showRetry ? '<button onclick="retryGeolocation()" class="text-xs bg-white border border-current font-bold px-3 py-1.5 rounded-lg shrink-0">Retry</button>' : ''}
-                </div>
-            `;
-            document.getElementById('retryGeoBtn').classList.remove('hidden');
-            ['dropoffInput', 'landmarkInput', 'receiverPhone'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.disabled = false;
-            });
-            const pickupInput = document.getElementById('pickupInput');
-            pickupInput.disabled = false;
-            pickupInput.placeholder = "Type your pickup address or tap Retry GPS";
-        }
-
-        async function requestGeolocation() {
-            const banner = document.getElementById('geoStatusBanner');
-            banner.classList.add('hidden');
-            const pickupInput = document.getElementById('pickupInput');
-            pickupInput.value = '';
-            pickupInput.placeholder = 'Detecting actual GPS...';
-            document.getElementById('retryGeoBtn').classList.add('hidden');
-
-            try {
-                const { lat, lng, accuracy } = await getLocationRobust();
-                setPickupFromCoords(lat, lng);
-            } catch (err) {
-                showGeoBanner(err.message, 'error', true);
+        // 🚀 1. GET CLIENT LOCATION ON LOAD
+        function requestGeolocation() {
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        clientCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                        pickupCoords = clientCoords; // Default pickup is client's location
+                        
+                        map.flyTo({ center: [clientCoords.lng, clientCoords.lat], zoom: 14 });
+                        clientMarker = new maplibregl.Marker({ color: '#0ea5e9' }).setLngLat([clientCoords.lng, clientCoords.lat]).addTo(map);
+                        pickupMarker = new maplibregl.Marker({ color: '#0ea5e9' }).setLngLat([clientCoords.lng, clientCoords.lat]).addTo(map);
+                        
+                        document.getElementById('pickupDisplay').value = "My Current Location (GPS)";
+                        checkFormStatus();
+                    },
+                    (err) => { alert("Please enable GPS to proceed."); },
+                    { enableHighAccuracy: true }
+                );
             }
         }
 
-        window.retryGeolocation = function () { requestGeolocation(); };
+        // 🚀 2. TOGGLE EDIT FUNCTION (Handles both Pickup and Dropoff)
+        function toggleEdit(type) {
+            const defaultBox = document.getElementById(type + 'DefaultBox');
+            const editBox = document.getElementById(type + 'EditBox');
+            const btn = document.getElementById('change' + type.charAt(0).toUpperCase() + type.slice(1) + 'Btn');
 
-        let pickupSearchTimeout;
-        document.getElementById('pickupInput').addEventListener('input', function () {
-            const q = this.value.trim();
-            clearTimeout(pickupSearchTimeout);
-            if (q.length < 4 || q.startsWith('My Current')) return;
-            pickupSearchTimeout = setTimeout(async () => {
-                try {
-                    const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(q)}&filter=countrycode:cm&bias=proximity:9.7679,4.0511&limit=1&apiKey=${GEOAPIFY_API_KEY}`;
-                    const res = await fetch(url);
-                    const data = await res.json();
-                    if (data.features && data.features.length > 0) {
-                        const place = data.features[0];
-                        setPickupFromCoords(place.properties.lat, place.properties.lon, place.properties.formatted);
-                        document.getElementById('geoStatusBanner').classList.add('hidden');
-                    }
-                } catch (e) { console.warn('Pickup geocode failed:', e); }
+            if (editBox.classList.contains('hidden')) {
+                // Switch to Edit Mode
+                defaultBox.classList.add('hidden');
+                editBox.classList.remove('hidden');
+                document.getElementById(type + 'Input').focus();
+                btn.innerText = "Use My Location";
+                
+                // Clear coords so they must type a new one
+                if (type === 'pickup') { pickupCoords = null; if(pickupMarker) pickupMarker.remove(); }
+                if (type === 'dropoff') { dropoffCoords = null; if(dropoffMarker) dropoffMarker.remove(); }
+            } else {
+                // Revert to My Location Mode
+                defaultBox.classList.remove('hidden');
+                editBox.classList.add('hidden');
+                btn.innerText = "Change";
+                
+                // Reset coords to client
+                if (type === 'pickup') { 
+                    pickupCoords = clientCoords; 
+                    if (pickupMarker) pickupMarker.setLngLat([clientCoords.lng, clientCoords.lat]);
+                    else pickupMarker = new maplibregl.Marker({ color: '#0ea5e9' }).setLngLat([clientCoords.lng, clientCoords.lat]).addTo(map);
+                }
+                if (type === 'dropoff') { 
+                    dropoffCoords = clientCoords; 
+                    if (dropoffMarker) dropoffMarker.setLngLat([clientCoords.lng, clientCoords.lat]);
+                    else dropoffMarker = new maplibregl.Marker({ color: '#f97316' }).setLngLat([clientCoords.lng, clientCoords.lat]).addTo(map);
+                }
+            }
+            calculatePrice();
+        }
+
+        // 🚀 3. SEARCH PICKUP
+        let pickupTimeout;
+        document.getElementById('pickupInput').addEventListener('input', function() {
+            const query = this.value; clearTimeout(pickupTimeout); if (query.length < 3) return;
+            pickupTimeout = setTimeout(async () => {
+                const url = `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(query)}&filter=countrycode:cm&bias=proximity:9.7679,4.0511&limit=1&apiKey=${GEOAPIFY_API_KEY}`;
+                const response = await fetch(url); const data = await response.json(); 
+                if (data.features && data.features.length > 0) {
+                    const place = data.features[0];
+                    pickupCoords = { lat: place.properties.lat, lng: place.properties.lon };
+                    
+                    if (pickupMarker) pickupMarker.remove();
+                    pickupMarker = new maplibregl.Marker({ color: '#0ea5e9' }).setLngLat([pickupCoords.lng, pickupCoords.lat]).addTo(map);
+                    map.flyTo({ center: [pickupCoords.lng, pickupCoords.lat], zoom: 14 });
+                    
+                    calculatePrice();
+                }
             }, 800);
         });
 
-        async function loadPageImages() {
-            document.getElementById('navLogo').src = SITE_CONFIG.images.logo;
-            document.getElementById('bookingHeroImg').src = SITE_CONFIG.images.bookingHero;
-            document.getElementById('driverPhoto').src = SITE_CONFIG.images.driverPlaceholder;
-            try {
-                const { data } = await db.from('site_settings').select('booking_image').eq('id', 1).maybeSingle();
-                if (data && data.booking_image && data.booking_image.trim() !== '') document.getElementById('bookingHeroImg').src = data.booking_image;
-            } catch (err) {}
-        }
-        loadPageImages();
-
-        function hideAllScreens() { document.getElementById('publicTrackingScreen').classList.add('hidden'); document.getElementById('authScreen').classList.add('hidden'); document.getElementById('appScreen').classList.add('hidden'); document.getElementById('actionBar').classList.add('hidden'); }
-        function showPublicTracking() { hideAllScreens(); document.getElementById('publicTrackingScreen').classList.remove('hidden'); }
-        async function checkUser() { const { data: { session } } = await db.auth.getSession(); if (session) { currentUserEmail = session.user.email; showAppScreen(); } else { hideAllScreens(); document.getElementById('authScreen').classList.remove('hidden'); } }
-        checkUser();
-
-        function toggleAuthMode(signup) { isSignupMode = signup; const sf = document.getElementById('signupFields'); const lb = document.getElementById('loginBtn'); const sb = document.getElementById('signupBtn'); if (signup) { sf.classList.remove('hidden'); document.getElementById('regName').required = true; document.getElementById('regPhone').required = true; document.getElementById('regAddress').required = true; lb.innerText = "Create Account"; sb.innerText = "Cancel"; sb.onclick = () => toggleAuthMode(false); } else { sf.classList.add('hidden'); document.getElementById('regName').required = false; document.getElementById('regPhone').required = false; document.getElementById('regAddress').required = false; lb.innerText = "Log In"; sb.innerText = "Sign Up"; sb.onclick = () => toggleAuthMode(true); } document.getElementById('authMessage').classList.add('hidden'); }
-
-        document.getElementById('loginForm').addEventListener('submit', async (e) => {
-            e.preventDefault(); const btn = document.getElementById('loginBtn'); const email = document.getElementById('loginEmail').value; const password = document.getElementById('loginPassword').value;
-            if (!document.getElementById('termsCheck').checked) return showMessage("Please agree to the Terms.", "text-red-500");
-            btn.disabled = true; btn.innerText = isSignupMode ? "Checking details..." : "Logging in...";
-            if (isSignupMode) {
-                const name = document.getElementById('regName').value, phone = document.getElementById('regPhone').value, address = document.getElementById('regAddress').value;
-                const { data: existingPhone } = await db.from('clients').select('phone').eq('phone', phone).single();
-                if (existingPhone) { btn.disabled = false; btn.innerText = "Create Account"; return showMessage("This phone number is already registered. Please log in.", "text-red-500"); }
-                const { data: authData, error: authError } = await db.auth.signUp({ email, password });
-                if (authError) { btn.disabled = false; btn.innerText = "Create Account"; return showMessage(authError.message, "text-red-500"); }
-                if (authData.user) { const { error: profileError } = await db.from('clients').insert([{ id: authData.user.id, full_name: name, phone: phone, address: address }]); if (profileError) { btn.disabled = false; btn.innerText = "Create Account"; return showMessage("Profile creation failed: " + profileError.message, "text-red-500"); } }
-                const { data: loginData } = await db.auth.signInWithPassword({ email, password }); if (loginData) { currentUserEmail = loginData.user.email; showAppScreen(); }
-            } else {
-                const { data, error } = await db.auth.signInWithPassword({ email, password });
-                if (error) { btn.disabled = false; btn.innerText = "Log In"; showMessage(error.message, "text-red-500"); } else { currentUserEmail = data.user.email; showAppScreen(); }
-            }
-        });
-
-        document.getElementById('logoutBtn').addEventListener('click', async () => { await db.auth.signOut(); location.reload(); });
-        function showMessage(msg, color) { const el = document.getElementById('authMessage'); el.innerText = msg; el.className = `text-center text-sm font-bold mt-4 ${color}`; el.classList.remove('hidden'); }
-        async function forgotPassword() { const email = document.getElementById('loginEmail').value.trim(); if (!email) return showMessage("Please type your email address first.", "text-orange-500"); showMessage("Sending reset link...", "text-blue-500"); const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/index.html' }); if (error) showMessage(error.message, "text-red-500"); else showMessage(`Success! A reset link has been sent to ${email}.`, "text-green-500"); }
-        
-        function showAppScreen() { 
-            hideAllScreens(); 
-            document.getElementById('appScreen').classList.remove('hidden'); 
-            document.getElementById('appScreen').classList.add('flex'); 
-            document.getElementById('actionBar').classList.remove('hidden'); 
-            document.getElementById('logoutBtn').classList.remove('hidden'); 
-            if(!map) initMap(); 
-        }
-
-        let searchTimeout;
+        // 🚀 4. SEARCH DROPOFF
+        let dropoffTimeout;
         document.getElementById('dropoffInput').addEventListener('input', function() {
-            const query = this.value; clearTimeout(searchTimeout); if (query.length < 3) { document.getElementById('searchResults').classList.add('hidden'); return; }
-            searchTimeout = setTimeout(async () => {
-                const url = `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(query)}&filter=countrycode:cm&bias=proximity:9.7679,4.0511&limit=10&apiKey=${GEOAPIFY_API_KEY}`;
-                const response = await fetch(url); const data = await response.json(); const resultsUl = document.getElementById('searchResults'); resultsUl.innerHTML = ''; 
-                if (data.features && data.features.length > 0) { data.features.forEach(place => { const li = document.createElement('li'); li.className = "p-4 text-sm border-b border-gray-100 cursor-pointer hover:bg-gray-50 text-gray-700 font-semibold transition"; li.innerText = place.properties.formatted; li.onclick = () => { resultsUl.classList.add('hidden'); setDropoff(place.properties.lat, place.properties.lon, place.properties.formatted); }; resultsUl.appendChild(li); }); resultsUl.classList.remove('hidden'); }
+            const query = this.value; clearTimeout(dropoffTimeout); if (query.length < 3) { document.getElementById('searchResults').classList.add('hidden'); return; }
+            dropoffTimeout = setTimeout(async () => {
+                const url = `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(query)}&filter=countrycode:cm&bias=proximity:9.7679,4.0511&limit=5&apiKey=${GEOAPIFY_API_KEY}`;
+                const response = await fetch(url); const data = await response.json(); 
+                const resultsUl = document.getElementById('searchResults'); resultsUl.innerHTML = ''; 
+                
+                if (data.features && data.features.length > 0) {
+                    data.features.forEach(place => {
+                        const li = document.createElement('li');
+                        li.className = "p-4 text-sm border-b border-gray-100 cursor-pointer hover:bg-gray-50 text-gray-700 font-semibold transition";
+                        li.innerText = place.properties.formatted;
+                        li.onclick = () => {
+                            resultsUl.classList.add('hidden');
+                            document.getElementById('dropoffInput').value = place.properties.formatted;
+                            dropoffCoords = { lat: place.properties.lat, lng: place.properties.lon };
+                            
+                            if (dropoffMarker) dropoffMarker.remove();
+                            dropoffMarker = new maplibregl.Marker({ color: '#f97316' }).setLngLat([dropoffCoords.lng, dropoffCoords.lat]).addTo(map);
+                            
+                            calculatePrice();
+                        };
+                        resultsUl.appendChild(li);
+                    });
+                    resultsUl.classList.remove('hidden');
+                }
             }, 500);
         });
 
-        function haversineKm(lat1, lng1, lat2, lng2) { const R = 6371; const dLat = (lat2 - lat1) * Math.PI / 180; const dLng = (lng2 - lng1) * Math.PI / 180; const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLng/2)**2; return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); }
+        // 🚀 5. CALCULATE PRICE (Driver -> Pickup + Pickup -> Dropoff)
+        async function calculatePrice() {
+            if (!clientCoords || !pickupCoords || !dropoffCoords) { checkFormStatus(); return; }
+            
+            document.getElementById('summaryCard').classList.remove('hidden');
+            document.getElementById('pickupDistText').innerText = "Calculating...";
+            document.getElementById('deliveryDistText').innerText = "Calculating...";
 
-        async function findNearestDriver() {
-            if (!pickupCoords) return; document.getElementById('driverApproachRow').classList.remove('hidden'); document.getElementById('nearestDriverText').innerText = "Searching..."; document.getElementById('driverApproachText').innerText = "-- km / -- min";
-            const { data: drivers, error } = await db.from('drivers').select('id, full_name, phone, current_lat, current_lng').eq('is_approved', true).not('current_lat', 'is', null).not('current_lng', 'is', null);
-            if (error || !drivers || drivers.length === 0) { nearestDriver = null; document.getElementById('nearestDriverText').innerText = "No drivers online"; document.getElementById('nearestDriverText').className = "font-bold text-red-500"; driverApproachCost = 0; recalcTotals(); return; }
-            const withDist = drivers.map(d => ({ ...d, straightKm: haversineKm(pickupCoords.lat, pickupCoords.lng, d.current_lat, d.current_lng) })).sort((a, b) => a.straightKm - b.straightKm);
-            const candidate = withDist[0];
+            const routeUrl = `https://api.geoapify.com/v1/routing?waypoints=${clientCoords.lat},${clientCoords.lng}|${pickupCoords.lat},${pickupCoords.lng}|${dropoffCoords.lat},${dropoffCoords.lng}&mode=drive&apiKey=${GEOAPIFY_API_KEY}`;
+            
             try {
-                const url = `https://api.geoapify.com/v1/routing?waypoints=${candidate.current_lat},${candidate.current_lng}|${pickupCoords.lat},${pickupCoords.lng}&mode=drive&apiKey=${GEOAPIFY_API_KEY}`;
-                const res = await fetch(url); const json = await res.json(); let approachKm, approachMin;
-                if (json.features && json.features.length > 0) { approachKm = json.features[0].properties.distance / 1000; approachMin = Math.round(json.features[0].properties.time / 60); } else { approachKm = candidate.straightKm * 1.3; approachMin = Math.round(approachKm * 2.5); }
-                nearestDriver = { id: candidate.id, name: candidate.full_name, phone: candidate.phone, lat: candidate.current_lat, lng: candidate.current_lng, distanceToPickupKm: approachKm, etaMin: approachMin };
-                document.getElementById('nearestDriverText').innerText = candidate.full_name; document.getElementById('nearestDriverText').className = "font-bold text-brandTeal"; document.getElementById('driverApproachText').innerText = `${approachKm.toFixed(1)} km / ${approachMin} min`;
-                driverApproachCost = Math.round((approachKm * PRICING.perKm) + (approachMin * PRICING.perMin)); recalcTotals();
-            } catch (err) { console.warn(err); nearestDriver = { id: candidate.id, name: candidate.full_name, phone: candidate.phone, lat: candidate.current_lat, lng: candidate.current_lng, distanceToPickupKm: candidate.straightKm * 1.3, etaMin: Math.round(candidate.straightKm * 1.3 * 2.5) }; driverApproachCost = Math.round((nearestDriver.distanceToPickupKm * PRICING.perKm) + (nearestDriver.etaMin * PRICING.perMin)); document.getElementById('nearestDriverText').innerText = candidate.full_name; document.getElementById('driverApproachText').innerText = `${nearestDriver.distanceToPickupKm.toFixed(1)} km / ${nearestDriver.etaMin} min (est.)`; recalcTotals(); }
+                const res = await fetch(routeUrl);
+                const data = await res.json();
+
+                if (data.features && data.features.length > 0) {
+                    const legs = data.features[0].properties.legs;
+                    
+                    const clientToPickupKm = legs[0].distance / 1000;
+                    const pickupToDropoffKm = legs[1].distance / 1000;
+                    const totalKm = clientToPickupKm + pickupToDropoffKm;
+
+                    document.getElementById('pickupDistText').innerText = `${clientToPickupKm.toFixed(1)} km`;
+                    document.getElementById('deliveryDistText').innerText = `${pickupToDropoffKm.toFixed(1)} km`;
+
+                    calculatedTotal = Math.round(PRICING.baseFare + (totalKm * PRICING.perKm));
+                    document.getElementById('priceText').innerText = `${calculatedTotal} FCFA`;
+                }
+            } catch (e) { console.error(e); }
+            checkFormStatus();
         }
 
-        function calculatePrice() {
-            if (!pickupCoords || !dropoffCoords) return; document.getElementById('summaryCard').classList.remove('hidden'); document.getElementById('distanceTimeText').innerText = "Calculating...";
-            if (!nearestDriver && pickupCoords) findNearestDriver();
-            const url = `https://api.geoapify.com/v1/routing?waypoints=${pickupCoords.lat},${pickupCoords.lng}|${dropoffCoords.lat},${dropoffCoords.lng}&mode=drive&apiKey=${GEOAPIFY_API_KEY}`;
-            fetch(url).then(res => res.json()).then(data => { if (data.features && data.features.length > 0) { const distanceKm = (data.features[0].properties.distance / 1000); const durationMin = Math.round(data.features[0].properties.time / 60); document.getElementById('distanceTimeText').innerText = `${distanceKm.toFixed(1)} km / ${durationMin} mins`; deliveryCost = Math.round((PRICING.baseFare + (distanceKm * PRICING.perKm) + (durationMin * PRICING.perMin)) * (1 + PRICING.fuelSurcharge)); recalcTotals(); } });
-        }
-
-        function recalcTotals() { if (!deliveryCost) { calculatedTotal = 0; document.getElementById('priceText').innerText = "--- FCFA"; checkFormStatus(); return; } calculatedTotal = deliveryCost + driverApproachCost; document.getElementById('priceText').innerText = `${calculatedTotal} FCFA`; checkFormStatus(); }
-
+        // 🚀 6. ENABLE/DISABLE BOOK BUTTON
         function checkFormStatus() {
-            const bookBtn = document.getElementById('bookBtn'); const phoneOk = document.getElementById('receiverPhone').value.replace(/\s/g,'').length >= 8; const landmarkOk = document.getElementById('landmarkInput').value.trim().length > 2;
-            if (pickupCoords && dropoffCoords && phoneOk && landmarkOk && calculatedTotal > 0) { 
-                bookBtn.disabled = false; 
-                bookBtn.className = "w-full bg-brandOrange hover:bg-orange-500 text-white font-black text-lg py-4 rounded-xl shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer"; 
-                bookBtn.innerText = `Confirm Delivery - ${calculatedTotal} FCFA`; 
-            } 
-            else { 
-                bookBtn.disabled = true; 
-                bookBtn.className = "w-full bg-gray-300 text-gray-500 font-black text-lg py-4 rounded-xl cursor-not-allowed transition-all"; 
-                if (!pickupCoords) bookBtn.innerText = "Waiting for GPS..."; 
-                else if (!dropoffCoords) bookBtn.innerText = "Search & Select Drop-off Location"; 
-                else if (!landmarkOk) bookBtn.innerText = "Provide a Landmark/Instructions"; 
-                else if (!phoneOk) bookBtn.innerText = "Enter Receiver Phone"; 
-                else bookBtn.innerText = "Calculating fare..."; 
+            const bookBtn = document.getElementById('bookBtn'); 
+            const landmarkOk = document.getElementById('landmarkInput').value.trim().length > 2; 
+            const phoneOk = document.getElementById('receiverPhone').value.trim().length >= 8;
+
+            if (pickupCoords && dropoffCoords && landmarkOk && phoneOk && calculatedTotal > 0) {
+                bookBtn.disabled = false;
+                bookBtn.className = "w-full bg-brandOrange hover:bg-orange-500 text-white font-black text-lg py-4 rounded-xl shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer";
+                bookBtn.innerText = `Confirm Delivery - ${calculatedTotal} FCFA`;
+            } else {
+                bookBtn.disabled = true;
+                bookBtn.className = "w-full bg-gray-300 text-gray-500 font-black text-lg py-4 rounded-xl cursor-not-allowed transition-all";
+                if (!clientCoords) bookBtn.innerText = "Waiting for GPS...";
+                else if (!pickupCoords) bookBtn.innerText = "Enter Pickup Location";
+                else if (!dropoffCoords) bookBtn.innerText = "Enter Drop-off Location";
+                else if (!landmarkOk) bookBtn.innerText = "Provide a Landmark";
+                else if (!phoneOk) bookBtn.innerText = "Enter Receiver Phone";
             }
         }
         document.getElementById('landmarkInput').addEventListener('input', checkFormStatus);
         document.getElementById('receiverPhone').addEventListener('input', checkFormStatus);
+        document.getElementById('pickupInput').addEventListener('input', checkFormStatus);
 
-        async function enableFallbackPricingForOrder(orderId) { if (fallbackApplied) return; fallbackApplied = true; const { data: order } = await db.from('orders').select('*').eq('id', orderId).single(); if (!order || order.status !== 'pending') return; const originalApproach = order.driver_approach_cost_fcfa || 0; const halvedApproach = Math.round(originalApproach * FALLBACK_DRIVER_COST_FACTOR); const newPrice = Math.round(order.price_fcfa - originalApproach + halvedApproach); await db.from('orders').update({ target_driver_phone: null, price_fcfa: newPrice, driver_approach_cost_fcfa: halvedApproach, fallback_broadcast: true }).eq('id', orderId); const fallbackMsg = document.getElementById('fallbackMsg'); if (fallbackMsg) { fallbackMsg.innerText = "📡 No nearby driver accepted in time. Broadcasting to all online drivers."; fallbackMsg.className = "text-center text-xs font-bold text-orange-600 bg-orange-50 border border-orange-200 rounded-lg p-3 mb-6"; fallbackMsg.classList.remove('hidden'); } }
-
-        function startBroadcastFallback(orderId) {
-            activeOrderId = orderId; fallbackApplied = false; if (fallbackTimer) clearTimeout(fallbackTimer); if (fallbackCountdownInterval) clearInterval(fallbackCountdownInterval);
-            const fallbackMsg = document.getElementById('fallbackMsg');
-            if (fallbackMsg) { let remaining = Math.round(FALLBACK_TIMEOUT_MS / 1000); fallbackMsg.innerText = `Searching for the nearest driver... ${remaining}s before broadcast to all drivers.`; fallbackMsg.className = "text-center text-xs font-bold text-orange-600 bg-orange-50 border border-orange-200 rounded-lg p-3 mb-6"; fallbackMsg.classList.remove('hidden'); fallbackCountdownInterval = setInterval(() => { remaining -= 1; if (remaining <= 0) { clearInterval(fallbackCountdownInterval); return; } fallbackMsg.innerText = `Searching for the nearest driver... ${remaining}s before broadcast to all drivers.`; }, 1000); }
-            fallbackTimer = setTimeout(async () => { const { data: order } = await db.from('orders').select('status').eq('id', orderId).single(); if (!order || order.status !== 'pending') { if (fallbackCountdownInterval) clearInterval(fallbackCountdownInterval); if (fallbackMsg) fallbackMsg.classList.add('hidden'); return; } await enableFallbackPricingForOrder(orderId); }, FALLBACK_TIMEOUT_MS);
-        }
-
-        document.getElementById('bookBtn').addEventListener('click', async () => {
-            if (!pickupCoords) { alert("Please wait for GPS or type your pickup address."); return; }
-            if (!dropoffCoords) { alert("Please select a drop-off location from the suggestions."); return; }
-            if (!calculatedTotal) { alert("Still calculating fare. Please wait a moment."); return; }
-            const btn = document.getElementById('bookBtn'); btn.innerText = "Processing..."; btn.disabled = true; const trackingRef = 'BW-' + Math.floor(10000 + Math.random() * 90000); const landmarkVal = document.getElementById('landmarkInput').value.trim() || ""; const targetPhone = nearestDriver && !fallbackApplied ? nearestDriver.phone : null;
-            
-            const { data, error } = await db.from('orders').insert([{ 
-                client_phone: currentUserEmail, 
-                pickup_address: document.getElementById('pickupInput').value || "GPS Location", 
-                dropoff_address: document.getElementById('dropoffInput').value, 
-                distance_km: parseFloat(document.getElementById('distanceTimeText').innerText), 
-                duration_min: 0, 
-                price_fcfa: calculatedTotal, 
-                status: 'pending', 
-                landmark: landmarkVal, 
-                receiver_phone: document.getElementById('receiverPhone').value, 
-                dropoff_lat: dropoffCoords.lat, 
-                dropoff_lng: dropoffCoords.lng, 
-                tracking_ref: trackingRef, 
-                target_driver_phone: targetPhone, 
-                driver_approach_cost_fcfa: driverApproachCost, 
-                fallback_broadcast: fallbackApplied 
-            }]).select().single();
-            
-            if (error) { alert("Error: " + error.message); btn.innerText = "Try Again"; btn.disabled = false; return; } 
-            activeOrderId = data.id; activeOrderRef = trackingRef; document.getElementById('displayTrackingRef').innerText = trackingRef; startTracking(data.id); if (targetPhone) { startBroadcastFallback(data.id); }
-        });
-
-        async function clientCancelOrder() { if (!currentTrackingOrderId) { alert("Still loading delivery details."); return; } if (confirm("Are you sure you want to cancel this delivery?")) { if (fallbackTimer) clearTimeout(fallbackTimer); if (fallbackCountdownInterval) clearInterval(fallbackCountdownInterval); const { error } = await db.from('orders').update({ status: 'client_cancelled', cancelled_at: new Date().toISOString(), cancelled_by: 'client', driver_lat: null, driver_lng: null, driver_name: null, driver_phone: null }).eq('id', currentTrackingOrderId); if (error) { alert("Cancel failed: " + error.message); return; } alert("Delivery cancelled."); location.reload(); } }
-
-        function startTracking(orderId = null, trackingRef = null) {
-            hideAllScreens(); document.getElementById('appScreen').classList.remove('hidden'); document.getElementById('appScreen').classList.add('flex'); document.getElementById('bookingScreen').classList.add('hidden'); document.getElementById('trackingScreen').classList.remove('hidden');
-            if (orderId) currentTrackingOrderId = orderId;
-            let query = db.from('orders').select('*'); if (orderId) query = query.eq('id', orderId); if (trackingRef) query = query.eq('tracking_ref', trackingRef);
-            query.single().then(({ data: order, error }) => {
-                if (error || !order) { if (trackingRef) { document.getElementById('trackError').classList.remove('hidden'); document.getElementById('trackingScreen').classList.add('hidden'); showPublicTracking(); } return; }
-                currentTrackingOrderId = order.id; document.getElementById('displayTrackingRef').innerText = order.tracking_ref;
-                
-                if(!trackMap) {
-                    document.getElementById('trackingMapWrapper').classList.remove('hidden');
-                    trackMap = new maplibregl.Map({
-                        container: 'trackingMap',
-                        style: `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`,
-                        center: [order.dropoff_lng, order.dropoff_lat],
-                        zoom: 15
-                    });
-                    trackDropoffMarker = new maplibregl.Marker({ color: '#f97316' }).setLngLat([order.dropoff_lng, order.dropoff_lat]).addTo(trackMap);
-                }
-
-                if (order.status === 'accepted' || order.status === 'delivered') { document.getElementById('searchingDriverMsg').classList.add('hidden'); document.getElementById('driverInfoBox').classList.remove('hidden'); document.getElementById('driverNameText').innerText = order.driver_name || "Driver"; document.getElementById('driverCallBtn').href = "tel:" + (order.driver_phone || ""); document.getElementById('fallbackMsg').classList.add('hidden'); if (fallbackCountdownInterval) clearInterval(fallbackCountdownInterval); if (order.driver_phone) { db.from('drivers').select('profile_photo_url').eq('phone', order.driver_phone).single().then(({ data: driver }) => { if (driver && driver.profile_photo_url) document.getElementById('driverPhoto').src = driver.profile_photo_url; }); } document.getElementById('clientGoogleMapsBtn').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(order.dropoff_address)}`; }
-                
-                activeTrackingChannel = db.channel(`track-${order.id}`).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${order.id}` }, payload => {
-                    const updated = payload.new;
-                    if (updated.status === 'accepted') { if (fallbackTimer) clearTimeout(fallbackTimer); if (fallbackCountdownInterval) clearInterval(fallbackCountdownInterval); document.getElementById('fallbackMsg').classList.add('hidden'); document.getElementById('searchingDriverMsg').classList.add('hidden'); document.getElementById('driverInfoBox').classList.remove('hidden'); document.getElementById('driverNameText').innerText = updated.driver_name || "Driver"; document.getElementById('driverCallBtn').href = "tel:" + (updated.driver_phone || ""); if (updated.driver_phone) { db.from('drivers').select('profile_photo_url').eq('phone', updated.driver_phone).single().then(({ data: driver }) => { if (driver && driver.profile_photo_url) document.getElementById('driverPhoto').src = driver.profile_photo_url; }); } document.getElementById('clientGoogleMapsBtn').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(updated.dropoff_address)}`; }
-                    
-                    if (updated.driver_lat && updated.driver_lng) {
-                        if(!trackDriverMarker) {
-                            trackDriverMarker = new maplibregl.Marker({ color: '#0ea5e9' }).setLngLat([updated.driver_lng, updated.driver_lat]).addTo(trackMap);
-                        } else {
-                            trackDriverMarker.setLngLat([updated.driver_lng, updated.driver_lat]);
-                        }
-                    }
-
-                    if (updated.status === 'delivered') { alert("Package Delivered!"); location.reload(); }
-                    if (updated.status === 'client_cancelled') { alert("This delivery was cancelled."); location.reload(); }
-                    if (updated.status === 'driver_cancelled') { alert("⚠️ The driver cancelled this delivery. It will be reassigned to another driver."); location.reload(); }
-                }).subscribe();
-            });
-        }
-
-        document.getElementById('trackForm').addEventListener('submit', (e) => { e.preventDefault(); const ref = document.getElementById('trackingInput').value.trim().toUpperCase(); if (ref.length < 5) return; startTracking(null, ref); });
+        // INIT
+        window.onload = () => { initMap(); };
     </script>
 </body>
 </html>
