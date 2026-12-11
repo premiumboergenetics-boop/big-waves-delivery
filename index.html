@@ -114,7 +114,7 @@
                     <div id="map" class="mb-6"></div>
                     <div class="bg-blue-50 border border-blue-200 p-3 rounded-lg mb-4 flex gap-3 items-center">
                         <span class="text-2xl">👆</span>
-                        <p class="text-xs text-blue-800 font-semibold">Type an address in the search box below, or <b>tap the map</b> to drop a pin exactly where you are.</p>
+                        <p class="text-xs text-blue-800 font-semibold">Tap the map to accurately drop a pin.</p>
                     </div>
 
                     <div id="geoStatusBanner" class="hidden mb-4 p-4 rounded-xl text-sm border"></div>
@@ -224,8 +224,8 @@
             map = new maplibregl.Map({
                 container: 'map',
                 style: `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`,
-                center: [9.7679, 4.0511],
-                zoom: 11 // 🚀 ZOOM OUT TO SEE THE WHOLE CITY
+                center: [9.7679, 4.0511], // Douala lng, lat
+                zoom: 12
             });
 
             map.addControl(new maplibregl.NavigationControl());
@@ -243,7 +243,7 @@
         function setPickupFromCoords(lat, lng, label = "My Current Location (GPS)") {
             pickupCoords = { lat, lng };
             if (map) {
-                map.flyTo({ center: [lng, lat], zoom: 14 }); // Zoom in a bit but not too much
+                map.flyTo({ center: [lng, lat], zoom: 14 });
                 if (pickupMarker) pickupMarker.remove();
                 pickupMarker = new maplibregl.Marker({ color: '#0ea5e9' })
                     .setLngLat([lng, lat])
@@ -259,6 +259,7 @@
             findNearestDriver();
         }
 
+        // 🚀 SET DROPOFF (Overrides search text if tapped on map)
         function setDropoff(lat, lng, addressName) { 
             dropoffCoords = { lat, lng }; 
             if (map) {
@@ -271,10 +272,6 @@
             calculatePrice(); 
         }
 
-        // ... (REST OF THE SCRIPT)
-        // The geolocation, login, and booking code remains exactly the same as the previous working version.
-        // I am including it below to keep the file complete.
-        
         function isSecureContext() { return location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'; }
 
         function getLocationRobust({ timeoutMs = 12000 } = {}) {
@@ -353,7 +350,7 @@
             if (q.length < 4 || q.startsWith('My Current')) return;
             pickupSearchTimeout = setTimeout(async () => {
                 try {
-                    const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(q)}&filter=countrycode:cm&limit=1&apiKey=${GEOAPIFY_API_KEY}`;
+                    const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(q)}&filter=countrycode:cm&bias=proximity:9.7679,4.0511&limit=1&apiKey=${GEOAPIFY_API_KEY}`;
                     const res = await fetch(url);
                     const data = await res.json();
                     if (data.features && data.features.length > 0) {
@@ -418,7 +415,6 @@
         document.getElementById('dropoffInput').addEventListener('input', function() {
             const query = this.value; clearTimeout(searchTimeout); if (query.length < 3) { document.getElementById('searchResults').classList.add('hidden'); return; }
             searchTimeout = setTimeout(async () => {
-                // 🚀 RESTRICTED TO DOUALA (Bias towards 4.0511, 9.7679)
                 const url = `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(query)}&filter=countrycode:cm&bias=proximity:9.7679,4.0511&limit=10&apiKey=${GEOAPIFY_API_KEY}`;
                 const response = await fetch(url); const data = await response.json(); const resultsUl = document.getElementById('searchResults'); resultsUl.innerHTML = ''; 
                 if (data.features && data.features.length > 0) { data.features.forEach(place => { const li = document.createElement('li'); li.className = "p-4 text-sm border-b border-gray-100 cursor-pointer hover:bg-gray-50 text-gray-700 font-semibold transition"; li.innerText = place.properties.formatted; li.onclick = () => { resultsUl.classList.add('hidden'); setDropoff(place.properties.lat, place.properties.lon, place.properties.formatted); }; resultsUl.appendChild(li); }); resultsUl.classList.remove('hidden'); }
@@ -427,7 +423,10 @@
 
         async function geocodeManualInput() {
             const address = document.getElementById('dropoffInput').value.trim(); 
+            // 🚀 IF IT'S A PINNED LOCATION, RETURN TRUE IMMEDIATELY
+            if (address.startsWith('Pinned Location')) return true;
             if (!address || address.startsWith('Lat:')) return false;
+            
             const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(address)}&filter=countrycode:cm&bias=proximity:9.7679,4.0511&limit=1&apiKey=${GEOAPIFY_API_KEY}`;
             const res = await fetch(url); const data = await res.json();
             if (data.features && data.features.length > 0) { const place = data.features[0]; setDropoff(place.properties.lat, place.properties.lon, place.properties.formatted); return true; }
